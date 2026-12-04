@@ -53,6 +53,22 @@ are present and that the tarball contains only the package manifest, license, RE
 allowlisted design documentation, and the assembled `dist/` output. Re-running
 `pnpm run pack` replaces the previous `universal-slots-*.tgz` artifact.
 
+### Local handoff copy
+
+After a successful pack, the tarball is also copied to a shared folder so that
+local consumers (for example a Praxis Kit checkout, inside or outside a dev
+container) can install it from a stable path. `artifacts/` remains the canonical
+output; the copy is never read back by these scripts, and nothing in the shared
+folder is deleted, so older versions stay until you remove them.
+
+| `UNIVERSAL_SLOTS_HANDOFF_DIR` | Behavior                                               |
+| ----------------------------- | ------------------------------------------------------ |
+| unset                         | Copy to `/Users/Shared/tmp` only if that folder exists |
+| a path                        | Copy to that folder; fail if it does not exist         |
+| empty (`""`)                  | No copy                                                |
+
+The pack output prints the copy's path whenever a copy is made.
+
 ## Validate the package manifest
 
 ```sh
