@@ -11,16 +11,6 @@ are added when a version is prepared; do not publish a version with only an
 
 ### Added
 
-- Add the opt-in `skip-source-on-default-prevented` event composition policy
-  to Core, React, and Preact while retaining target-first/source-second chaining
-  as the default.
-- Add the experimental `universal-slots/web` subpath: `composeElement`
-  composes onto an existing DOM element in place, and `composeSlottedChild`
-  provides `asChild`-style composition for custom elements, including nested
-  hosts. No framework dependency. See the Web Components composition semantics.
-- Define host-state targets and declarable adapter capabilities in the
-  composition contract.
-
 ### Changed
 
 ### Deprecated
@@ -30,6 +20,20 @@ are added when a version is prepared; do not publish a version with only an
 ### Fixed
 
 ### Security
+
+## [0.3.0] - 2026-12-04
+
+### Added
+
+- Add the opt-in `skip-source-on-default-prevented` event composition policy
+  to Core, React, and Preact while retaining target-first/source-second chaining
+  as the default.
+- Add the experimental `universal-slots/web` subpath: `composeElement`
+  composes onto an existing DOM element in place, and `composeSlottedChild`
+  provides `asChild`-style composition for custom elements, including nested
+  hosts. No framework dependency. See the Web Components composition semantics.
+- Define host-state targets and declarable adapter capabilities in the
+  composition contract.
 
 ## [0.2.0] - 2026-11-15
 
