@@ -1,0 +1,23 @@
+{
+  "name": "@universal-slots/web-components-research",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser experiments for native Web Components composition feasibility. Not published.",
+  "license": "MIT",
+  "scripts": {
+    "lint": "eslint src",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@universal-slots/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "5.1.0",
+    "lit-html": "^3.3.3",
+    "playwright": "^1.65.2",
+    "remeda": "catalog:",
+    "vitest": "5.1.0"
+  }
+}

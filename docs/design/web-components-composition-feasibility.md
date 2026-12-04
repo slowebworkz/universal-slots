@@ -1,6 +1,6 @@
 # Native Web Components Composition Feasibility
 
-Status: investigation plan; no implementation decision has been made.
+Status: investigation plan, executed. Results and recommendation: [Native Web Components Composition: Feasibility Results](./web-components-feasibility-results.md).
 
 ## Purpose
 
