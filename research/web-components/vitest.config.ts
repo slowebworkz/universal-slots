@@ -15,7 +15,13 @@ export default defineConfig({
   },
   // Pre-bundle up front; a mid-run optimizer reload breaks browser test files.
   optimizeDeps: {
-    include: ["lit-html", "lit-html/directives/class-map.js", "remeda"],
+    include: [
+      "lit-html",
+      "lit-html/async-directive.js",
+      "lit-html/directive.js",
+      "lit-html/directives/class-map.js",
+      "remeda",
+    ],
   },
   test: {
     include: ["src/**/*.browser.test.ts"],
