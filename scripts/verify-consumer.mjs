@@ -717,8 +717,115 @@ try {
   run("node", ["runtime.mjs"], preactDir);
   typecheck(preactDir);
 
+  // Web Components consumer: no framework installed. jsdom provides the DOM
+  // for a smoke check; real-browser behavior is covered by pnpm test:browser.
+  const webPinned = { ...pinned, jsdom };
+  const webDir = await createConsumer(
+    "web",
+    { jsdom, typescript },
+    {
+      "runtime.mjs": `
+        import { JSDOM } from "jsdom";
+
+        for (const framework of ["react", "preact"]) {
+          let available = false;
+          try {
+            import.meta.resolve(framework);
+            available = true;
+          } catch {
+            // The Web Components adapter must not require a framework.
+          }
+          if (available) {
+            throw new Error(framework + " was unexpectedly installed in the Web consumer.");
+          }
+        }
+
+        const dom = new JSDOM("<!doctype html><html><body></body></html>");
+        for (const name of ["window", "document", "MutationObserver", "AbortController", "Node"]) {
+          globalThis[name] = dom.window[name];
+        }
+        const { composeElement, composeSlottedChild } = await import("universal-slots/web");
+
+        const button = document.createElement("button");
+        button.className = "target-class";
+        button.style.color = "red";
+        document.body.append(button);
+        const calls = [];
+        button.addEventListener("click", () => calls.push("target"));
+
+        const handle = composeElement(button, {
+          attrs: { title: "source", "aria-pressed": false },
+          class: "source-class",
+          style: { color: "blue", padding: "4px" },
+          on: { click: () => calls.push("source") },
+        });
+        if (button.getAttribute("class") !== "source-class target-class") {
+          throw new Error("Web class composition failed.");
+        }
+        if (button.style.color !== "red" || button.style.padding !== "4px") {
+          throw new Error("Web style composition failed.");
+        }
+        if (button.getAttribute("aria-pressed") !== "false") {
+          throw new Error("Web attribute composition failed.");
+        }
+        button.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+        if (calls.join(",") !== "target,source") {
+          throw new Error("Web event composition failed: " + calls.join(","));
+        }
+        handle.dispose();
+        if (button.getAttribute("class") !== "target-class" || button.hasAttribute("title")) {
+          throw new Error("Web composition cleanup failed.");
+        }
+
+        const host = document.createElement("div");
+        const anchor = document.createElement("a");
+        host.append(anchor);
+        const slotted = composeSlottedChild(host, { attrs: { role: "button" } });
+        if (slotted.target !== anchor || anchor.getAttribute("role") !== "button") {
+          throw new Error("Web slotted composition failed.");
+        }
+        slotted.dispose();
+        dom.window.close();
+      `,
+      "consumer.ts": `
+        import { composeElement, composeSlottedChild } from "universal-slots/web";
+        import type {
+          CompositionHandle,
+          DomCompositionLayer,
+          SlottedComposition,
+        } from "universal-slots/web";
+
+        declare const element: HTMLElement;
+
+        const layer: DomCompositionLayer = {
+          attrs: { role: "button", "aria-pressed": false },
+          props: { config: { size: "lg" } },
+          class: "btn",
+          style: { paddingInline: "1rem" },
+          on: { click: (event) => void event.clientX, "custom-press": (event) => void event.type },
+          order: 1,
+        };
+        const invalid: DomCompositionLayer = {
+          // @ts-expect-error Attribute contributions are primitives.
+          attrs: { "data-config": { size: "lg" } },
+        };
+        const handle: CompositionHandle = composeElement(element, layer, {
+          eventPolicy: "skip-source-on-default-prevented",
+        });
+        const slotted: SlottedComposition = composeSlottedChild(element, layer);
+
+        void handle;
+        void slotted;
+        void invalid;
+      `,
+    },
+    webPinned,
+  );
+  run("node", ["runtime.mjs"], webDir);
+  typecheck(webDir);
+
   console.log(
-    "\nPacked package passed Core-only, React, and Preact runtime/declaration checks.",
+    "\nPacked package passed Core-only, React, Preact, and Web runtime/declaration checks.",
   );
 } finally {
   await Promise.all(

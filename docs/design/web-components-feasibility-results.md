@@ -179,7 +179,7 @@ These were recorded by this investigation and are now resolved in [Polymorphic C
 **Proceed, with documented limitations**, as an adapter-contained implementation. Prerequisites:
 
 - ~~Resolve gaps 1–4 above in the contract, or declare them as adapter capability limits.~~ Done: the contract now defines host-state targets and the declarable capabilities.
-- Implement in a dedicated branch.
+- ~~Implement in a dedicated branch.~~ Implemented as `universal-slots/web` (`lib/dom` and `implementations/web-components`); see [Web Components Composition Semantics](./web-components-slot-semantics.md).
 
 **On a shared DOM foundation (Lit and native):** the primitive touches only the DOM and coexisted with lit-html acting as the target's owner. That suggests a Lit adapter could wrap it (for example as an element directive). But no Lit directive was built here, so reuse is a hypothesis, not evidence. Keep the primitive inside the Web Components adapter. Extract it only after a Lit directive experiment shows a stable shared boundary. Nothing here imposes DOM assumptions on React or Preact, which wouldn't use it.
 

@@ -2,7 +2,7 @@
   "name": "universal-slots",
   "version": "0.2.0",
   "type": "module",
-  "description": "Framework-neutral composition policies with React and Preact adapters.",
+  "description": "Framework-neutral composition policies with React, Preact, and native Web Components adapters.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -16,7 +16,8 @@
     "docs/design/polymorphic-composition.md",
     "docs/design/react-slot-semantics.md",
     "docs/design/typescript-composition.md",
-    "docs/design/preact-slot-semantics.md"
+    "docs/design/preact-slot-semantics.md",
+    "docs/design/web-components-slot-semantics.md"
   ],
   "exports": {
     "./core": {
@@ -30,6 +31,10 @@
     "./preact": {
       "types": "./dist/preact/index.d.ts",
       "import": "./dist/preact/index.js"
+    },
+    "./web": {
+      "types": "./dist/web/index.d.ts",
+      "import": "./dist/web/index.js"
     }
   },
   "dependencies": {
@@ -64,7 +69,9 @@
     "as-child",
     "react",
     "typescript",
-    "preact"
+    "preact",
+    "web-components",
+    "custom-elements"
   ],
   "scripts": {
     "build": "node ../../scripts/assemble-package.mjs",

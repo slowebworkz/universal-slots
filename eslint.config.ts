@@ -17,7 +17,7 @@ export default defineConfig(
   },
   {
     // Type-only fixtures declare values purely so the compiler checks them.
-    files: ["**/*.consumer-types.tsx"],
+    files: ["**/*.consumer-types.{ts,tsx}"],
     rules: {
       "@typescript-eslint/no-unused-vars": "off",
     },
