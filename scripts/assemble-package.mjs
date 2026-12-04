@@ -18,7 +18,16 @@ const workspaces = [
   { name: "adapter-utils", source: join(rootDir, "lib/adapter-utils/dist") },
   { name: "react", source: join(rootDir, "implementations/react/dist") },
   { name: "preact", source: join(rootDir, "implementations/preact/dist") },
+  { name: "dom", source: join(rootDir, "lib/dom/dist") },
+  { name: "web", source: join(rootDir, "implementations/web-components/dist") },
 ];
+
+// Private workspaces have no export-map entry. Public code reaches them
+// through a relative path inside the published `dist` tree.
+const privateWorkspaces = {
+  "@universal-slots/adapter-utils": join(distDir, "adapter-utils", "index.js"),
+  "@universal-slots/dom": join(distDir, "dom", "index.js"),
+};
 
 async function listFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -51,11 +60,9 @@ for (const workspace of workspaces) {
 
 // Internal workspaces are developed against private package names. Rewrite
 // those specifiers in emitted JavaScript and declarations. Core is public, so
-// it maps to the root export map's self-reference. Adapter utilities are
-// private: they have no export-map entry, so adapters reach them through a
-// relative path inside the published `dist` tree.
-const adapterUtilsEntry = join(distDir, "adapter-utils", "index.js");
-for (const workspace of ["adapter-utils", "react", "preact"]) {
+// it maps to the root export map's self-reference. Private workspaces map to a
+// relative path (see `privateWorkspaces`).
+for (const workspace of ["adapter-utils", "react", "preact", "dom", "web"]) {
   const files = await listFiles(join(distDir, workspace));
   for (const path of files) {
     if (!/\.(?:js|mjs|cjs|d\.ts)$/.test(path)) continue;
@@ -64,12 +71,12 @@ for (const workspace of ["adapter-utils", "react", "preact"]) {
       "@universal-slots/core",
       "universal-slots/core",
     );
-    if (workspace !== "adapter-utils") {
-      const relativeEntry = relative(dirname(path), adapterUtilsEntry)
+    for (const [specifier, entry] of Object.entries(privateWorkspaces)) {
+      const relativeEntry = relative(dirname(path), entry)
         .split("\\")
         .join("/");
       output = output.replaceAll(
-        "@universal-slots/adapter-utils",
+        specifier,
         relativeEntry.startsWith(".") ? relativeEntry : `./${relativeEntry}`,
       );
     }
@@ -96,6 +103,8 @@ for (const path of emittedFiles) {
   if (
     source.includes("@universal-slots/core") ||
     source.includes("@universal-slots/adapter-utils") ||
+    source.includes("@universal-slots/dom") ||
+    source.includes("@universal-slots/web-components") ||
     /(?:workspace:|catalog:|link:|file:)/.test(source)
   ) {
     throw new Error(
@@ -105,5 +114,5 @@ for (const path of emittedFiles) {
 }
 
 console.log(
-  "\nAssembled public package outputs in packages/universal-slots/dist (core, react, preact, and private adapter-utils).",
+  "\nAssembled public package outputs in packages/universal-slots/dist (core, react, preact, web, and private adapter-utils and dom).",
 );

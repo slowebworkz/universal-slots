@@ -256,6 +256,9 @@ importers:
       '@eslint/js':
         specifier: 'catalog:'
         version: 10.0.1(eslint@10.14.0(jiti@2.7.0)(supports-color@7.2.0))
+      '@vitest/browser-playwright':
+        specifier: 5.1.0
+        version: 5.1.0(playwright@1.65.2)(vite@7.3.7(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.0)
       eslint:
         specifier: 'catalog:'
         version: 10.14.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -268,12 +271,18 @@ importers:
       lint-staged:
         specifier: ^17.6.0
         version: 17.6.0
+      playwright:
+        specifier: 1.65.2
+        version: 1.65.2
       prettier:
         specifier: ^3.9.10
         version: 3.9.10
       publint:
         specifier: ^0.3.25
         version: 0.3.25
+      remeda:
+        specifier: 'catalog:'
+        version: 2.59.0
       turbo:
         specifier: ^2.11.11
         version: 2.11.11
@@ -346,6 +355,15 @@ importers:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
 
+  implementations/web-components:
+    dependencies:
+      '@universal-slots/core':
+        specifier: workspace:*
+        version: link:../../lib/core
+      '@universal-slots/dom':
+        specifier: workspace:*
+        version: link:../../lib/dom
+
   lib/adapter-utils:
     dependencies:
       '@universal-slots/core':
@@ -369,6 +387,12 @@ importers:
       type-fest:
         specifier: 'catalog:'
         version: 5.10.0
+
+  lib/dom:
+    dependencies:
+      '@universal-slots/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/universal-slots:
     dependencies:

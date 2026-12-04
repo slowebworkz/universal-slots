@@ -189,7 +189,7 @@ These were recorded by this investigation and are now resolved in [Polymorphic C
 **Proceed, with documented limitations**, as an adapter-contained implementation. Prerequisites:
 
 - ~~Resolve gaps 1–4 above in the contract, or declare them as adapter capability limits.~~ Done: the contract now defines host-state targets and the declarable capabilities.
-- Implement in a dedicated branch.
+- ~~Implement in a dedicated branch.~~ Implemented as `universal-slots/web` (`lib/dom` and `implementations/web-components`); see [Web Components Composition Semantics](./web-components-slot-semantics.md).
 
 **On a shared DOM foundation (Lit and native):** experiment 9 supports one. A Lit integration reused the primitive unchanged as a 73-line element directive (including comments); the directive only maps Lit's lifecycle (update, disconnect, reconnect) onto `composeElement`, `update` and `dispose`. Recommended shape: the primitive in one private DOM-level workspace package (for example `lib/dom`), with the native Web Components adapter and a Lit adapter as thin layers over it, so both share one ownership model. Nothing here imposes DOM assumptions on React or Preact, which don't use it. Build the native adapter first; add the Lit layer when there is a consumer for it.
 

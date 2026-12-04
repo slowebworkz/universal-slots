@@ -31,17 +31,20 @@ coordinated releases.
 
 ## 2. Public import surface
 
-The public API currently consists of three explicit subpath entrypoints:
+The public API currently consists of four explicit subpath entrypoints:
 
-| Import                   | Contents                                                                    |
-| ------------------------ | --------------------------------------------------------------------------- |
-| `universal-slots/core`   | Framework-neutral composition runtime and public composition types          |
-| `universal-slots/react`  | React `Slot`, React composition options, and React target/type utilities    |
-| `universal-slots/preact` | Preact `Slot`, Preact composition options, and Preact target/type utilities |
+| Import                   | Contents                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| `universal-slots/core`   | Framework-neutral composition runtime and public composition types                          |
+| `universal-slots/react`  | React `Slot`, React composition options, and React target/type utilities                    |
+| `universal-slots/preact` | Preact `Slot`, Preact composition options, and Preact target/type utilities                 |
+| `universal-slots/web`    | Native Web Components `composeElement`, `composeSlottedChild`, and their layer/handle types |
 
 The package does not provide a root `universal-slots` entrypoint. Consumers
 must choose the framework-neutral or framework-specific subpath explicitly.
-The Preact subpath is experimental and currently targets Preact 11.
+The Preact subpath is experimental and currently targets Preact 11. The Web
+subpath is experimental and has no framework dependency, so it adds no peer
+dependency.
 
 The current export map is:
 
@@ -59,6 +62,10 @@ The current export map is:
     "./preact": {
       "types": "./dist/preact/index.d.ts",
       "import": "./dist/preact/index.js"
+    },
+    "./web": {
+      "types": "./dist/web/index.d.ts",
+      "import": "./dist/web/index.js"
     }
   }
 }
@@ -66,7 +73,7 @@ The current export map is:
 
 Only these documented subpaths are public. Internal files, workspace package
 names, source paths, tests, and build helpers are not exported. Additional
-adapter subpaths (for example `./lit` or `./web`) are added only when those
+adapter subpaths (for example `./lit`) are added only when those
 adapters have their own supported implementation and conformance coverage.
 
 ## 3. Internal workspace boundaries
@@ -80,16 +87,22 @@ The target workspace locations are:
 lib/
 ├── adapter-utils/
 ├── conformance/
-└── core/
+├── core/
+└── dom/
 implementations/
 ├── react/
-└── preact/
+├── preact/
+└── web-components/
 ```
 
 - `lib/core` owns framework-neutral composition policies and public Core
   source.
 - `implementations/react` owns React-specific element, event, and ref behavior.
 - `implementations/preact` owns Preact-specific VNode, event, and ref behavior.
+- `lib/dom` owns the DOM-level composition primitive (in-place overlay and
+  ownership tracking). It is private and reached by the Web adapter only.
+- `implementations/web-components` owns the public Web surface and
+  slot-based (`asChild`-style) composition for custom elements.
 - All of these are private internal workspaces. Their package manifests may retain
   internal workspace names for dependency resolution, but they are not
   published.
@@ -99,8 +112,9 @@ implementations/
 - Internal workspace dependencies and source aliases are development
   mechanisms. They must not leak into the public manifest or packed output.
 
-The internal workspaces now live at `lib/core`, `implementations/react`, and
-`implementations/preact`.
+The internal workspaces now live at `lib/core`, `lib/dom`,
+`implementations/react`, `implementations/preact`, and
+`implementations/web-components`.
 Their manifests remain private workspace manifests and are not included in the
 public tarball.
 
@@ -119,11 +133,19 @@ dist/
 │   ├── index.js
 │   ├── index.d.ts
 │   └── ...
-└── preact/
+├── preact/
+│   ├── index.js
+│   ├── index.d.ts
+│   └── ...
+└── web/
     ├── index.js
     ├── index.d.ts
     └── ...
 ```
+
+Private helper outputs (`adapter-utils/`, `dom/`) are also assembled under
+`dist/`, without export-map entries; public outputs reach them through
+relative paths rewritten during assembly.
 
 The framework adapters import Core through the internal workspace specifier
 `@universal-slots/core`. The assembly step rewrites that specifier in both
@@ -175,6 +197,7 @@ The published package contains only:
 - `docs/design/react-slot-semantics.md`
 - `docs/design/preact-slot-semantics.md`
 - `docs/design/typescript-composition.md`
+- `docs/design/web-components-slot-semantics.md`
 
 The package must not include source workspaces, tests, consumer fixtures,
 scripts, build configuration, roadmap/planning files, local tarballs, or
@@ -187,13 +210,13 @@ stable external repository URLs once those are established).
 
 - The `packages/universal-slots/package.json` version is the only published
   version.
-- One root build assembles Core, React, and Preact in dependency order.
+- One root build assembles Core, React, Preact, and Web in dependency order.
 - One root pack command produces one `universal-slots-<version>.tgz` artifact
   in the ignored `artifacts/` directory.
 - The packed manifest contains concrete public dependencies and peer
   dependencies; it contains no `workspace:`, `catalog:`, `link:`, or `file:`
   dependency protocols.
-- Core, React, and Preact are not packed or published as independent release
+- Core, React, Preact, and Web are not packed or published as independent release
   artifacts.
 
 The implementation and verification of assembly, packing, strict package
@@ -206,7 +229,7 @@ the single public version are addressed in US-009b.6.4.
 Before implementation proceeds, the following decisions must remain true:
 
 - A consumer installs one package: `universal-slots`.
-- Core, React, and Preact are selected through their explicit public subpaths.
+- Core, React, Preact, and Web are selected through their explicit public subpaths.
 - No public root export or independent `@universal-slots/*` package is
   introduced.
 - Internal workspaces live under `lib/` and `implementations/` and remain

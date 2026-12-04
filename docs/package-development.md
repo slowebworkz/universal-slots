@@ -1,6 +1,6 @@
 # Package development
 
-The repository builds Core, React, and Preact as private internal workspaces and
+The repository builds Core, React, Preact, and Web Components as private internal workspaces and
 assembles their output into one public `universal-slots` package. Consumers
 install one package and select an API through its documented subpath. See the
 [distribution contract](./design/distribution-contract.md).
@@ -14,7 +14,8 @@ pnpm build
 ```
 
 The build cleans and builds the internal Core workspace first, then builds the
-React and Preact adapters against Core's distributable declarations. It
+React and Preact adapters and the DOM primitive against Core's distributable
+declarations, and the Web Components adapter against the DOM primitive's. It
 assembles them under `packages/universal-slots/dist/`:
 
 ```text
@@ -22,18 +23,35 @@ packages/universal-slots/dist/
 ├── core/           public: universal-slots/core
 ├── react/          public: universal-slots/react
 ├── preact/         public: universal-slots/preact
-└── adapter-utils/  private implementation detail
+├── web/            public: universal-slots/web
+├── adapter-utils/  private implementation detail
+└── dom/            private implementation detail
 ```
 
-`core`, `react`, and `preact` are the three public entrypoints. `adapter-utils`
-is a fourth, private directory: the React and Preact builds import it by
-relative path, so it must ship, but it has no export-map entry and is not a
-supported API. Do not import it from consumer code.
+`core`, `react`, `preact`, and `web` are the four public entrypoints.
+`adapter-utils` and `dom` are private directories: the React and Preact builds
+import `adapter-utils`, and the Web build imports `dom`, by relative path. They
+must ship, but they have no export-map entry and are not a supported API. Do
+not import them from consumer code.
 
 The assembly step rewrites each adapter's internal `@universal-slots/core`
 import to the public self-reference `universal-slots/core` in JavaScript and
 declaration files. The package export map exposes `./core`, `./react`,
-and `./preact`.
+`./preact`, and `./web`.
+
+## Browser tests
+
+The DOM primitive and the Web Components adapter are tested in real browsers,
+not jsdom. Their `*.browser.test.ts` files are excluded from `pnpm test` and run
+in Chromium, Firefox, and WebKit through `vitest.browser.config.ts`:
+
+```sh
+pnpm exec playwright install chromium firefox webkit   # once per machine
+pnpm test:browser
+```
+
+`pnpm test:browser` also runs the Web Components research experiments. CI runs
+it in the `browser-research` job inside Playwright's container image.
 
 ## Create one local package tarball
 
@@ -88,7 +106,7 @@ To check the advertised minimum Preact release instead of the locked one, run
 Preact consumer.
 
 This builds and packs the public package, runs strict `publint`, then installs
-the resulting tarball into isolated Core-only, React, and Preact consumers
+the resulting tarball into isolated Core-only, React, Preact, and Web consumers
 using exact package versions resolved in the repository lockfile, with the
 React 18 compatibility consumer pinned to React 18.3.1 and matching type
 packages. The package's
@@ -100,6 +118,9 @@ without React or Preact installed. The React 19 consumer renders the packaged
 `Slot` with `react-dom/server`; a separate React 18 consumer verifies legacy
 element-ref extraction and ref lifecycle in jsdom. The Preact consumer renders
 its packaged `Slot` in jsdom without React installed. The React and Preact consumers verify class, style, and event-handler behavior.
+The Web consumer, with no framework installed, smoke-checks `composeElement`
+and `composeSlottedChild` in jsdom; real-browser behavior is covered by
+`pnpm test:browser`.
 All consumers compile public declaration checks. Temporary projects are
 removed after the check.
 
@@ -109,12 +130,14 @@ removed after the check.
 import { mergeCompositionProps } from "universal-slots/core";
 import { Slot } from "universal-slots/react";
 import { Slot as PreactSlot } from "universal-slots/preact";
+import { composeElement, composeSlottedChild } from "universal-slots/web";
 ```
 
 The React subpath supports React 18 and React 19. TypeScript consumers should
 install matching React 18 or React 19 type declarations. The experimental
-Preact subpath targets Preact 11 and requires the `preact` peer. Core-only
-consumers do not need to install either framework.
+Preact subpath targets Preact 11 and requires the `preact` peer. The
+experimental Web subpath needs no framework. Core-only consumers do not need to
+install any framework.
 
 ## Release preparation
 

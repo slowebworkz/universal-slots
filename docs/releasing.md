@@ -1,7 +1,7 @@
 # Releasing UniversalSlots
 
 UniversalSlots is released as one npm package: `universal-slots`. The root
-`package.json` is the only version source; Core, React, and Preact are released
+`package.json` is the only version source; Core, React, Preact, and Web are released
 together through the same package version. Do not publish the private workspace
 packages independently.
 
