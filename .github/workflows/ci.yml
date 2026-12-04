@@ -44,6 +44,16 @@ jobs:
   browser-research:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Browsers and their system libraries come pre-installed in Playwright's
+    # image. The tag must match the Playwright version in pnpm-lock.yaml; the
+    # first step below fails fast if they drift apart.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      # The runner's UID, so checkout and pnpm can write to the workspace and
+      # Firefox does not refuse to run as root with a foreign HOME.
+      options: --user 1001
+    env:
+      PLAYWRIGHT_IMAGE_VERSION: 1.65.2
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -57,7 +67,12 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Browser binaries and their system libraries, at the locked Playwright version.
-      - run: pnpm --filter @universal-slots/web-components-research exec playwright install --with-deps chromium firefox webkit
+      - name: Check the image matches the locked Playwright version
+        run: |
+          locked="$(pnpm --filter @universal-slots/web-components-research exec playwright --version)"
+          if [ "$locked" != "Version $PLAYWRIGHT_IMAGE_VERSION" ]; then
+            echo "::error::Playwright is locked at '$locked' but the container image is v$PLAYWRIGHT_IMAGE_VERSION. Update container.image and PLAYWRIGHT_IMAGE_VERSION together."
+            exit 1
+          fi
 
       - run: pnpm test:browser
