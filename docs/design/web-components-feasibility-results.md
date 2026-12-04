@@ -13,7 +13,8 @@ Status: investigation results for [Native Web Components Composition Feasibility
 The experiments live in [`research/web-components`](../../research/web-components). The package is private: it isn't built, released, or included in the root `pnpm test`. It contains:
 
 - `src/compose-element.ts`: a research prototype of a DOM-native composition primitive. It isn't a proposed public API.
-- `src/experiments/01-…08-*.browser.test.ts`: one file per required experiment. Each assertion records an observed behavior. Tests prefixed `platform:` demonstrate browser facts the design depends on. Tests prefixed `limitation:` or `mismatch:` pin a known gap so that any change to it is visible.
+- `src/lit-compose-directive.ts`: the same prototype wrapped, unchanged, as a lit-html element directive (follow-up experiment 9).
+- `src/experiments/01-…09-*.browser.test.ts`: one file per experiment (01–08 required by the plan, 09 a follow-up on Lit). Each assertion records an observed behavior. Tests prefixed `platform:` demonstrate browser facts the design depends on. Tests prefixed `limitation:` or `mismatch:` pin a known gap so that any change to it is visible.
 
 Run it with:
 
@@ -22,13 +23,13 @@ pnpm --filter @universal-slots/web-components-research exec playwright install c
 pnpm test:browser
 ```
 
-| Item              | Value                                                             |
-| ----------------- | ----------------------------------------------------------------- |
-| Runner            | Vitest 5.1.0 browser mode, `@vitest/browser-playwright`           |
-| Browsers          | Chromium 159.0.8154.6, Firefox 159.0, WebKit 27.2 (headless)      |
-| Driver            | Playwright 1.65.2, Linux x64 (Debian 12 container)                |
-| Result            | 66 experiments × 3 browsers = 198 passed, 3 consecutive cold runs |
-| Independent owner | `lit-html` 3.3.3 (dev dependency of the research package only)    |
+| Item     | Value                                                                                                      |
+| -------- | ---------------------------------------------------------------------------------------------------------- |
+| Runner   | Vitest 5.1.0 browser mode, `@vitest/browser-playwright`                                                    |
+| Browsers | Chromium 159.0.8154.6, Firefox 159.0, WebKit 27.2 (headless)                                               |
+| Driver   | Playwright 1.65.2, Linux x64 (Debian 12 container)                                                         |
+| Result   | 74 experiments × 3 browsers = 222 passed (01–08: 198, in 3 consecutive cold runs)                          |
+| Lit      | `lit-html` 3.3.3 as an independent owner (06) and as the directive host (09); research dev dependency only |
 
 All three engines behaved identically for every assertion. None of the findings below is browser-specific.
 
@@ -60,7 +61,7 @@ The prototype never clones, wraps, moves or replaces the target. It overlays con
 | Target identity preserved                  | Supported                    | 01               | Same node, position, focus, selection, form value, expandos.                                                                                                                                                                                                                                           |
 | Clone or replace technique                 | Rejected                     | 01 `platform:`   | Cloning loses listeners, expandos, focus and custom-element instance state.                                                                                                                                                                                                                            |
 | Invalid target rejection                   | Supported                    | 01               | Text, comment, fragment, collections, arrays and nullish values throw `TypeError`. Cross-realm (iframe) elements are accepted.                                                                                                                                                                         |
-| Target owned by another renderer           | Conditionally supported      | 06               | Coexists with lit-html bindings. Composition is bound to a node: if the owner replaces the element, the new node is not composed.                                                                                                                                                                      |
+| Target owned by another renderer           | Conditionally supported      | 06               | Coexists with lit-html bindings. Composition is bound to a node: if the owner replaces the element, the new node is not composed. Wrapped as a Lit directive (09), composition follows the template instead, so a swapped element is composed and the old one cleaned up.                              |
 | Ordinary attribute precedence              | Supported                    | 04               | A present attribute wins, including `""`.                                                                                                                                                                                                                                                              |
 | Explicit `undefined` between layers        | Supported                    | 04               | An inner layer's `undefined` blocks an outer value (core semantics).                                                                                                                                                                                                                                   |
 | Explicit `undefined` from the target       | Not representable            | 04 `platform:`   | The DOM has no "present with undefined" state; `el.title = undefined` reflects as `"undefined"`. The nearest equivalent is an owner removing a contributed attribute, which is treated as a claim of absence (06).                                                                                     |
@@ -126,6 +127,15 @@ Each experiment ran in all three browsers with identical results. Only the obser
    - Composed clicks from inside a target's shadow tree reached the listener with `event.target` retargeted to the target. Non-composed events didn't reach it.
    - Closed shadow roots and owner ordering across a boundary both worked.
 
+9. **Lit directive** (`09-lit-directive`, follow-up): the prototype wrapped as a lit-html `AsyncDirective` on an element part (`html\`<a ${compose(layer)}>\``), with no change to the primitive itself.
+   - It composed alongside Lit's own `class`, attribute and `@click` bindings on the same element, with the same precedence and handler order as experiment 6.
+   - Re-renders updated the composition and repeated equal renders converged to identical markup.
+   - A template swap composed the new element and removed every contribution from the old one, which fixes the experiment 6 limitation when composition is declared in the template.
+   - `setConnected(false)` on the render root disposed the composition and `setConnected(true)` re-applied it, following Lit's directive lifecycle.
+   - Two directives on one element nested in template order: the later directive is the inner layer. An `owner` still overrides that by ancestry.
+   - When a Lit binding switched to `nothing`, Lit removed its own attribute and the contribution then applied, and a later Lit value won again. Host state has no explicit `undefined`, so withdrawing the owner's own value is absence. Only removing a value the adapter contributed counts as the owner claiming absence (experiment 6).
+   - Using the directive in a non-element position throws a `TypeError`.
+
 ## 3. Ownership and lifecycle model
 
 - **Ownership is per key, and the first writer wins.** The target's owner owns every attribute, inline style property and own property that is present when composition is applied, and every key it writes or removes afterwards. The adapter owns only what it wrote into absent keys, plus the class tokens it added that were not already present. Owner writes are detected with a `MutationObserver` for attributes, class and inline style. Property writes are not observable.
@@ -181,7 +191,7 @@ These were recorded by this investigation and are now resolved in [Polymorphic C
 - ~~Resolve gaps 1–4 above in the contract, or declare them as adapter capability limits.~~ Done: the contract now defines host-state targets and the declarable capabilities.
 - Implement in a dedicated branch.
 
-**On a shared DOM foundation (Lit and native):** the primitive touches only the DOM and coexisted with lit-html acting as the target's owner. That suggests a Lit adapter could wrap it (for example as an element directive). But no Lit directive was built here, so reuse is a hypothesis, not evidence. Keep the primitive inside the Web Components adapter. Extract it only after a Lit directive experiment shows a stable shared boundary. Nothing here imposes DOM assumptions on React or Preact, which wouldn't use it.
+**On a shared DOM foundation (Lit and native):** experiment 9 supports one. A Lit integration reused the primitive unchanged as a 73-line element directive (including comments); the directive only maps Lit's lifecycle (update, disconnect, reconnect) onto `composeElement`, `update` and `dispose`. Recommended shape: the primitive in one private DOM-level workspace package (for example `lib/dom`), with the native Web Components adapter and a Lit adapter as thin layers over it, so both share one ownership model. Nothing here imposes DOM assumptions on React or Preact, which don't use it. Build the native adapter first; add the Lit layer when there is a consumer for it.
 
 ## 7. Acceptance criteria and browser test plan for the implementation branch
 
@@ -199,5 +209,5 @@ Browser test plan (Chromium, Firefox and WebKit through Vitest browser mode; no 
 
 - Promote experiments 01–08 to adapter tests. Keep `platform:` cases as documentation tests, and turn `limitation:` and `mismatch:` cases into capability-declaration tests.
 - Run the framework-neutral cases of `@universal-slots/conformance` (ordinary precedence, explicit `undefined` between layers, event order and de-duplication, class/style merge, nested composition) through a DOM harness that expresses layers as `composeElement` calls.
-- Add cases still missing: form-associated custom elements (`ElementInternals`) as targets; SVG targets (`class` as an attribute; `className` is an `SVGAnimatedString`); `slotchange`-driven retargeting; and a Lit directive coexistence test, if a shared foundation is pursued.
+- Add cases still missing: form-associated custom elements (`ElementInternals`) as targets; SVG targets (`class` as an attribute; `className` is an `SVGAnimatedString`); and `slotchange`-driven retargeting. Lit directive coverage exists as experiment 9; promote it into the Lit layer's tests if that layer is built.
 - CI: the `browser-research` job in `.github/workflows/ci.yml` installs the Playwright browsers and runs `pnpm test:browser` separately from the jsdom-based `ci` job. Point it at the adapter's browser suite once the adapter exists.
