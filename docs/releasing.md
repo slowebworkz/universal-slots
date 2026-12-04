@@ -1,13 +1,14 @@
 # Releasing UniversalSlots
 
 UniversalSlots is released as one npm package: `universal-slots`. The root
-`package.json` is the only version source; Core, React, and Preact are released
+`package.json` is the only version source; Core, React, Preact, and Web are released
 together through the same package version. Do not publish the private workspace
 packages independently.
 
 ## Version policy
 
-Use Semantic Versioning for the root package:
+Use Semantic Versioning for the public `universal-slots` package, whose
+manifest is `packages/universal-slots/package.json`:
 
 - Before `1.0.0`, increment the patch for backward-compatible fixes and the
   minor version for new functionality. Breaking changes may occur in a minor
@@ -17,14 +18,13 @@ Use Semantic Versioning for the root package:
   minor releases for backward-compatible functionality, and major releases
   for breaking public API or behavior changes.
 - Keep Core and every adapter on the same version. A change to any public
-  subpath is a change to the root package.
-- The intended first public release is `0.1.0`, reflecting the experimental
-  status of the current API and React adapter (then targeting React 19). Do not create that version or
-  publish it as part of ordinary development work; prepare and approve the
-  first release separately.
+  subpath is a change to the public package.
+- The package is pre-1.0 and experimental. Do not bump the version, create a
+  tag, or publish as part of ordinary development work; prepare and approve
+  each release separately.
 - The automated release workflow accepts stable `vMAJOR.MINOR.PATCH` tags
   only. Prerelease identifiers and npm dist-tags such as `next` are not part
-  of the initial automated workflow. Add them only with a separately reviewed
+  of the automated workflow. Add them only with a separately reviewed
   prerelease policy.
 
 ## Changelog policy
@@ -48,14 +48,18 @@ Maintain [`CHANGELOG.md`](../CHANGELOG.md) using Keep a Changelog sections:
 
 1. Confirm the intended changes are merged to `main` and the required CI
    checks are green.
-2. Update the root `package.json` version and `pnpm-lock.yaml` importer
-   metadata using the pinned pnpm version. Do not change internal workspace
-   versions to coordinate a release.
+2. Update the `version` in `packages/universal-slots/package.json`, the sole
+   version source. The root `package.json` is a private workspace manifest and
+   carries no version. Run `pnpm install` with the pinned pnpm version and
+   commit any `pnpm-lock.yaml` change; the importer entry for
+   `packages/universal-slots` must stay in sync, because CI installs with
+   `--frozen-lockfile`. Do not change internal workspace versions to coordinate
+   a release.
 3. Move the relevant `Unreleased` entries into the dated version section in
    `CHANGELOG.md`, then start a new empty `Unreleased` section.
 4. Commit the version and changelog changes to `main`.
-5. Create and push the matching annotated tag, for example `v0.1.0` for
-   package version `0.1.0`.
+5. Create and push the matching annotated tag, for example `v0.3.0` for
+   package version `0.3.0`.
 6. Push the tag. The tag-push workflow validates the tag/changelog match,
    executes `pnpm verify:package`, and resolves the exact tarball, but does not
    publish or create a GitHub Release. This is the automated dry run.
@@ -68,7 +72,7 @@ The release validator can also be run locally:
 pnpm release:check -- --tag vX.Y.Z
 ```
 
-Replace `vX.Y.Z` with the exact tag matching the root package version and a
+Replace `vX.Y.Z` with the exact tag matching the public package version and a
 completed changelog entry. The release workflow performs the same validation
 before package verification and publication.
 
@@ -124,7 +128,7 @@ whether a release is appropriate.
 The automated workflow publishes the exact tarball produced by
 `pnpm verify:package`; it does not rebuild a separate artifact between
 verification and publication. It publishes only the root `universal-slots`
-package. The first public publication remains an explicitly approved action.
+package. Every publication remains an explicitly approved action.
 
 ## Recovery
 

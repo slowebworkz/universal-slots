@@ -4,7 +4,7 @@ Universal slot composition technology for modern UI frameworks.
 
 UniversalSlots defines framework-neutral composition policies and provides framework adapters that implement them without pretending that every framework has identical slot or projection semantics.
 
-> **Status:** Initial experimental release. Public APIs and behavior are not yet stable; the React adapter supports React 18 and 19, and the Preact adapter targets Preact 11.
+> **Status:** Initial experimental release. Public APIs and behavior are not yet stable; the React adapter supports React 18 and 19, the Preact adapter targets Preact 11, and the Web Components adapter is experimental.
 
 ## Installation
 
@@ -67,6 +67,43 @@ required. It also exports `PreactTargetProps`, `PreactTargetRef`,
 [Preact Slot semantics](./docs/design/preact-slot-semantics.md) for the full
 behavior and compatibility limits.
 
+## Web Components adapter
+
+The experimental Web Components adapter has no framework dependency. It
+composes onto an existing DOM element in place, so it works with plain custom
+elements and alongside renderers such as Lit that manage the same element:
+
+```ts
+import { composeElement, composeSlottedChild } from "universal-slots/web";
+
+// Overlay contributions onto an element; the element's own values win.
+const handle = composeElement(link, {
+  attrs: { role: "button" },
+  class: "btn",
+  on: { click: onPress },
+});
+handle.dispose();
+
+// asChild-style: compose onto the single element a custom element projects.
+class XButton extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" }).innerHTML = "<slot></slot>";
+  }
+  connectedCallback() {
+    composeSlottedChild(this, { class: "btn", attrs: { role: "button" } });
+  }
+}
+```
+
+Attributes, properties, classes, inline style and listeners are declared
+separately, because the DOM cannot infer which a key is. An element's present
+attributes and inline styles are its explicit values and win; values its owner
+writes later are respected and never overwritten. Lifetime is explicit through
+`dispose()`. See the
+[Web Components composition semantics](./docs/design/web-components-slot-semantics.md)
+for precedence, nesting, Shadow DOM styling, and the declared capability limits.
+
 ## Goals
 
 - Define portable polymorphic composition semantics.
@@ -105,7 +142,9 @@ The Core API merges props contributed by a composing source with props
 owned by the target that remains responsible for rendering. Ordinary target
 values take precedence, class strings are concatenated, style objects are
 shallowly merged with target values taking precedence, and recognized event
-handlers are composed target-first then source by default.
+handlers are composed target-first then source by default. The React and
+Preact `Slot` adapters also offer an opt-in `eventPolicy` that skips the source
+handler when the target prevents default; a custom `mergeEvent` takes precedence.
 
 ```ts
 import { mergeCompositionProps } from "universal-slots/core";
@@ -173,13 +212,17 @@ for the composition contract. Run `pnpm run pack` to create a local tarball.
 
 ## Workspace conventions
 
-- The intended public distribution is one root package: `universal-slots`.
-- `lib/*` is reserved for private internal workspaces; Core, React, and Preact
-  workspace packages are implementation/build boundaries.
-- `packages/*` is reserved for a future independently publishable product only
-  when there is a concrete need for one.
+- The public distribution is one package, `universal-slots`, defined in
+  `packages/universal-slots`.
+- `lib/*` holds shared private infrastructure: Core, adapter utilities, the
+  DOM composition primitive, and the conformance suite.
+- `implementations/*` holds the private React, Preact, and Web Components
+  implementations.
+- `packages/*` holds publishable distribution artifacts only. The single
+  package there is assembled from the built `lib/` and `implementations/`
+  outputs; it contains no duplicated source.
 - `apps/*` is intentionally omitted until an actual application is needed.
 
-Core, React, and Preact are private implementation workspaces. Their build
+Core, React, Preact, and Web Components are private implementation workspaces. Their build
 outputs are assembled into the single public package, and workspace-only
 references are rewritten during assembly.

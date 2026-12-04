@@ -31,3 +31,6 @@ artifacts/
 
 # Generated release notes
 .release-notes.md
+
+# Vitest browser-mode attachments and failure screenshots
+.vitest/

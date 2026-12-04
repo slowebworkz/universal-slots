@@ -38,3 +38,41 @@ jobs:
       - run: pnpm test
       # Includes the build/pack pipeline, strict publint, and clean external consumers.
       - run: pnpm verify:package
+
+  # Real-browser Web Components composition experiments (research/web-components).
+  # Separate from `ci` so the jsdom-based suite stays fast.
+  browser-research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Browsers and their system libraries come pre-installed in Playwright's
+    # image. The tag must match the Playwright version in pnpm-lock.yaml; the
+    # first step below fails fast if they drift apart.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      # The runner's UID, so checkout and pnpm can write to the workspace and
+      # Firefox does not refuse to run as root with a foreign HOME.
+      options: --user 1001
+    env:
+      PLAYWRIGHT_IMAGE_VERSION: 1.65.2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # Reads the pnpm version from the "packageManager" field in package.json.
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.22.2
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check the image matches the locked Playwright version
+        run: |
+          locked="$(pnpm --filter @universal-slots/web-components-research exec playwright --version)"
+          if [ "$locked" != "Version $PLAYWRIGHT_IMAGE_VERSION" ]; then
+            echo "::error::Playwright is locked at '$locked' but the container image is v$PLAYWRIGHT_IMAGE_VERSION. Update container.image and PLAYWRIGHT_IMAGE_VERSION together."
+            exit 1
+          fi
+
+      - run: pnpm test:browser

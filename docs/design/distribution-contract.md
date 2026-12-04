@@ -10,7 +10,7 @@ manifest, and single-tarball workflow.
 ## 1. Public package identity
 
 - Publish one package named `universal-slots`.
-- The root `package.json` is the public package manifest and the source of
+- `packages/universal-slots/package.json` is the public package manifest and the source of
   truth for the published version.
 - The initial package is ESM-only (`type: module`). CommonJS support is not
   part of the initial contract.
@@ -25,23 +25,26 @@ manifest, and single-tarball workflow.
   `@universal-slots/preact` as separate packages. Their package names remain
   internal workspace identifiers only.
 
-The root package is the only release and versioning unit. Core and adapter
+The `universal-slots` package is the only release and versioning unit. Core and adapter
 workspace versions must not drive the public package version or require
 coordinated releases.
 
 ## 2. Public import surface
 
-The public API currently consists of three explicit subpath entrypoints:
+The public API currently consists of four explicit subpath entrypoints:
 
-| Import                   | Contents                                                                    |
-| ------------------------ | --------------------------------------------------------------------------- |
-| `universal-slots/core`   | Framework-neutral composition runtime and public composition types          |
-| `universal-slots/react`  | React `Slot`, React composition options, and React target/type utilities    |
-| `universal-slots/preact` | Preact `Slot`, Preact composition options, and Preact target/type utilities |
+| Import                   | Contents                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| `universal-slots/core`   | Framework-neutral composition runtime and public composition types                          |
+| `universal-slots/react`  | React `Slot`, React composition options, and React target/type utilities                    |
+| `universal-slots/preact` | Preact `Slot`, Preact composition options, and Preact target/type utilities                 |
+| `universal-slots/web`    | Native Web Components `composeElement`, `composeSlottedChild`, and their layer/handle types |
 
 The package does not provide a root `universal-slots` entrypoint. Consumers
 must choose the framework-neutral or framework-specific subpath explicitly.
-The Preact subpath is experimental and currently targets Preact 11.
+The Preact subpath is experimental and currently targets Preact 11. The Web
+subpath is experimental and has no framework dependency, so it adds no peer
+dependency.
 
 The current export map is:
 
@@ -59,6 +62,10 @@ The current export map is:
     "./preact": {
       "types": "./dist/preact/index.d.ts",
       "import": "./dist/preact/index.js"
+    },
+    "./web": {
+      "types": "./dist/web/index.d.ts",
+      "import": "./dist/web/index.js"
     }
   }
 }
@@ -66,7 +73,7 @@ The current export map is:
 
 Only these documented subpaths are public. Internal files, workspace package
 names, source paths, tests, and build helpers are not exported. Additional
-adapter subpaths (for example `./lit` or `./web`) are added only when those
+adapter subpaths (for example `./lit`) are added only when those
 adapters have their own supported implementation and conformance coverage.
 
 ## 3. Internal workspace boundaries
@@ -78,24 +85,36 @@ The target workspace locations are:
 
 ```text
 lib/
+├── adapter-utils/
+├── conformance/
 ├── core/
+└── dom/
+implementations/
 ├── react/
-└── preact/
+├── preact/
+└── web-components/
 ```
 
 - `lib/core` owns framework-neutral composition policies and public Core
   source.
-- `lib/react` owns React-specific element, event, and ref behavior.
-- `lib/preact` owns Preact-specific VNode, event, and ref behavior.
-- All three are private internal workspaces. Their package manifests may retain
+- `implementations/react` owns React-specific element, event, and ref behavior.
+- `implementations/preact` owns Preact-specific VNode, event, and ref behavior.
+- `lib/dom` owns the DOM-level composition primitive (in-place overlay and
+  ownership tracking). It is private and reached by the Web adapter only.
+- `implementations/web-components` owns the public Web surface and
+  slot-based (`asChild`-style) composition for custom elements.
+- All of these are private internal workspaces. Their package manifests may retain
   internal workspace names for dependency resolution, but they are not
   published.
-- `packages/` remains reserved for a future genuinely independent package
-  only if a concrete need arises.
+- `packages/universal-slots` is the single publishable package. `packages/`
+  holds distribution artifacts only; it duplicates no implementation source and
+  assembles the built outputs of `lib/` and `implementations/`.
 - Internal workspace dependencies and source aliases are development
   mechanisms. They must not leak into the public manifest or packed output.
 
-The internal workspaces now live at `lib/core`, `lib/react`, and `lib/preact`.
+The internal workspaces now live at `lib/core`, `lib/dom`,
+`implementations/react`, `implementations/preact`, and
+`implementations/web-components`.
 Their manifests remain private workspace manifests and are not included in the
 public tarball.
 
@@ -114,11 +133,19 @@ dist/
 │   ├── index.js
 │   ├── index.d.ts
 │   └── ...
-└── preact/
+├── preact/
+│   ├── index.js
+│   ├── index.d.ts
+│   └── ...
+└── web/
     ├── index.js
     ├── index.d.ts
     └── ...
 ```
+
+Private helper outputs (`adapter-utils/`, `dom/`) are also assembled under
+`dist/`, without export-map entries; public outputs reach them through
+relative paths rewritten during assembly.
 
 The framework adapters import Core through the internal workspace specifier
 `@universal-slots/core`. The assembly step rewrites that specifier in both
@@ -133,7 +160,7 @@ part of the published runtime.
 
 ## 5. Public manifest dependencies
 
-The root public manifest owns the union of dependencies required by the
+The public package manifest owns the union of dependencies required by the
 public subpaths.
 
 | Section            | Dependency     | Range     | Reason                                                   |
@@ -170,6 +197,7 @@ The published package contains only:
 - `docs/design/react-slot-semantics.md`
 - `docs/design/preact-slot-semantics.md`
 - `docs/design/typescript-composition.md`
+- `docs/design/web-components-slot-semantics.md`
 
 The package must not include source workspaces, tests, consumer fixtures,
 scripts, build configuration, roadmap/planning files, local tarballs, or
@@ -180,47 +208,49 @@ stable external repository URLs once those are established).
 
 ## 7. Versioning and packaging
 
-- The root `package.json` version is the only published version.
-- One root build assembles Core, React, and Preact in dependency order.
+- The `packages/universal-slots/package.json` version is the only published
+  version.
+- One root build assembles Core, React, Preact, and Web in dependency order.
 - One root pack command produces one `universal-slots-<version>.tgz` artifact
   in the ignored `artifacts/` directory.
 - The packed manifest contains concrete public dependencies and peer
   dependencies; it contains no `workspace:`, `catalog:`, `link:`, or `file:`
   dependency protocols.
-- Core, React, and Preact are not packed or published as independent release
+- Core, React, Preact, and Web are not packed or published as independent release
   artifacts.
 
 The implementation and verification of assembly, packing, strict package
 validation, and clean external-consumer installation belong to
 US-009b.6.2 and US-009b.6.3. Publication automation and release policy beyond
-the single root version are addressed in US-009b.6.4.
+the single public version are addressed in US-009b.6.4.
 
 ## 8. Acceptance checks for this contract
 
 Before implementation proceeds, the following decisions must remain true:
 
 - A consumer installs one package: `universal-slots`.
-- Core, React, and Preact are selected through their explicit public subpaths.
+- Core, React, Preact, and Web are selected through their explicit public subpaths.
 - No public root export or independent `@universal-slots/*` package is
   introduced.
-- Internal workspaces live under `lib/` and remain private.
-- The root version is the only public version.
+- Internal workspaces live under `lib/` and `implementations/` and remain
+  private.
+- The public package version is the only version.
 - The packed package contains the documented subpath outputs and their
   declared dependencies, with no workspace-only references.
 
 ## 9. Release and publication policy
 
-The root `package.json` is the sole version source for the public package.
+`packages/universal-slots/package.json` is the sole version source for the public package.
 Core and all framework adapters ship together. The initial public release was
 intended to be `0.1.0`; the Core and React adapter were experimental at that
 release. The Preact adapter is an experimental addition for a subsequent
 package version. Stable release tags use
-`vMAJOR.MINOR.PATCH` and must match the root package version and a dated
+`vMAJOR.MINOR.PATCH` and must match the public package version and a dated
 `CHANGELOG.md` entry.
 
 The release workflow first validates and verifies a pushed version tag without
 publishing. A separate manual workflow dispatch against that tag, with its
-`publish` input explicitly enabled, publishes the exact verified root tarball
+`publish` input explicitly enabled, publishes the exact verified tarball
 using npm trusted publishing and provenance, then creates the GitHub Release
 from the matching changelog section. See [the release process](../releasing.md)
 for versioning, changelog, permissions, and recovery procedures.

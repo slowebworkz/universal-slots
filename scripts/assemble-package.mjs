@@ -1,15 +1,33 @@
-import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import {
+  copyFile,
+  cp,
+  mkdir,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 
 const rootDir = fileURLToPath(new URL("../", import.meta.url));
-const distDir = join(rootDir, "dist");
+const packageDir = join(rootDir, "packages/universal-slots");
+const distDir = join(packageDir, "dist");
 const workspaces = [
   { name: "core", source: join(rootDir, "lib/core/dist") },
   { name: "adapter-utils", source: join(rootDir, "lib/adapter-utils/dist") },
-  { name: "react", source: join(rootDir, "lib/react/dist") },
-  { name: "preact", source: join(rootDir, "lib/preact/dist") },
+  { name: "react", source: join(rootDir, "implementations/react/dist") },
+  { name: "preact", source: join(rootDir, "implementations/preact/dist") },
+  { name: "dom", source: join(rootDir, "lib/dom/dist") },
+  { name: "web", source: join(rootDir, "implementations/web-components/dist") },
 ];
+
+// Private workspaces have no export-map entry. Public code reaches them
+// through a relative path inside the published `dist` tree.
+const privateWorkspaces = {
+  "@universal-slots/adapter-utils": join(distDir, "adapter-utils", "index.js"),
+  "@universal-slots/dom": join(distDir, "dom", "index.js"),
+};
 
 async function listFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -42,11 +60,9 @@ for (const workspace of workspaces) {
 
 // Internal workspaces are developed against private package names. Rewrite
 // those specifiers in emitted JavaScript and declarations. Core is public, so
-// it maps to the root export map's self-reference. Adapter utilities are
-// private: they have no export-map entry, so adapters reach them through a
-// relative path inside the published `dist` tree.
-const adapterUtilsEntry = join(distDir, "adapter-utils", "index.js");
-for (const workspace of ["adapter-utils", "react", "preact"]) {
+// it maps to the root export map's self-reference. Private workspaces map to a
+// relative path (see `privateWorkspaces`).
+for (const workspace of ["adapter-utils", "react", "preact", "dom", "web"]) {
   const files = await listFiles(join(distDir, workspace));
   for (const path of files) {
     if (!/\.(?:js|mjs|cjs|d\.ts)$/.test(path)) continue;
@@ -55,17 +71,29 @@ for (const workspace of ["adapter-utils", "react", "preact"]) {
       "@universal-slots/core",
       "universal-slots/core",
     );
-    if (workspace !== "adapter-utils") {
-      const relativeEntry = relative(dirname(path), adapterUtilsEntry)
+    for (const [specifier, entry] of Object.entries(privateWorkspaces)) {
+      const relativeEntry = relative(dirname(path), entry)
         .split("\\")
         .join("/");
       output = output.replaceAll(
-        "@universal-slots/adapter-utils",
+        specifier,
         relativeEntry.startsWith(".") ? relativeEntry : `./${relativeEntry}`,
       );
     }
     if (output !== source) await writeFile(path, output);
   }
+}
+
+// `pnpm pack` only includes files inside the package directory, so stage the
+// repository-level files listed in the package manifest's `files` field.
+const manifest = JSON.parse(
+  await readFile(join(packageDir, "package.json"), "utf8"),
+);
+for (const file of manifest.files) {
+  if (file === "dist") continue;
+  const target = join(packageDir, file);
+  await mkdir(dirname(target), { recursive: true });
+  await copyFile(join(rootDir, file), target);
 }
 
 const emittedFiles = await listFiles(distDir);
@@ -75,6 +103,8 @@ for (const path of emittedFiles) {
   if (
     source.includes("@universal-slots/core") ||
     source.includes("@universal-slots/adapter-utils") ||
+    source.includes("@universal-slots/dom") ||
+    source.includes("@universal-slots/web-components") ||
     /(?:workspace:|catalog:|link:|file:)/.test(source)
   ) {
     throw new Error(
@@ -84,5 +114,5 @@ for (const path of emittedFiles) {
 }
 
 console.log(
-  "\nAssembled public package outputs in dist/core, dist/react, dist/preact, and private dist/adapter-utils.",
+  "\nAssembled public package outputs in packages/universal-slots/dist (core, react, preact, web, and private adapter-utils and dom).",
 );

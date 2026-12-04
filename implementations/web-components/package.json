@@ -1,0 +1,30 @@
+{
+  "name": "@universal-slots/web-components",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Native Web Components integration for UniversalSlots.",
+  "license": "MIT",
+  "dependencies": {
+    "@universal-slots/core": "workspace:*",
+    "@universal-slots/dom": "workspace:*"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "clean": "rm -rf dist",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "private": true
+}

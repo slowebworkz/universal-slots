@@ -5,11 +5,13 @@ import { exit } from "node:process";
 import { fileURLToPath, URL } from "node:url";
 
 import {
+  copyToHandoff,
   findPackageTarball,
   removePackageTarballs,
 } from "./package-artifacts.mjs";
 
 const rootDir = fileURLToPath(new URL("../", import.meta.url));
+const packageDir = join(rootDir, "packages/universal-slots");
 const artifactDir = join(rootDir, "artifacts");
 
 for (const entrypoint of [
@@ -19,8 +21,10 @@ for (const entrypoint of [
   "react/index.d.ts",
   "preact/index.js",
   "preact/index.d.ts",
+  "web/index.js",
+  "web/index.d.ts",
 ]) {
-  await readFile(join(rootDir, "dist", entrypoint)).catch(() => {
+  await readFile(join(packageDir, "dist", entrypoint)).catch(() => {
     throw new Error(
       `Missing dist/${entrypoint}. Run the package build before packing.`,
     );
@@ -31,7 +35,7 @@ await mkdir(artifactDir, { recursive: true });
 await removePackageTarballs(rootDir);
 
 const result = spawnSync("pnpm", ["pack", "--pack-destination", artifactDir], {
-  cwd: rootDir,
+  cwd: packageDir,
   stdio: "inherit",
 });
 if (result.error) throw result.error;
@@ -57,6 +61,8 @@ const required = [
   "package/dist/react/index.d.ts",
   "package/dist/preact/index.js",
   "package/dist/preact/index.d.ts",
+  "package/dist/web/index.js",
+  "package/dist/web/index.d.ts",
 ];
 for (const file of required) {
   if (!files.includes(file)) {
@@ -73,6 +79,7 @@ const allowedFiles = new Set([
   "package/docs/design/react-slot-semantics.md",
   "package/docs/design/typescript-composition.md",
   "package/docs/design/preact-slot-semantics.md",
+  "package/docs/design/web-components-slot-semantics.md",
 ]);
 const unexpected = files.filter(
   (file) =>
@@ -120,3 +127,10 @@ for (const exportTargets of Object.values(packedManifest.exports ?? {})) {
 }
 
 console.log(`\nLocal package artifact: ${tarballPath}`);
+
+const handoffPath = await copyToHandoff(tarballPath);
+if (handoffPath !== undefined) {
+  console.log(
+    `Copied for local consumers: ${handoffPath} (set UNIVERSAL_SLOTS_HANDOFF_DIR= to disable)`,
+  );
+}
