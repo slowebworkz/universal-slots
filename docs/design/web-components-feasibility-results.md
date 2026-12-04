@@ -146,7 +146,20 @@ This is a mapping, not a UniversalSlots API. UniversalSlots doesn't import Praxi
 
   Styling is the main integration cost. The component's shadow CSS reaches the target only through `::slotted(<compound>)` rules, never the target's descendants. Its `asChild` styles must be written that way, or shipped to the target's own tree scope (document or adopted stylesheet), or applied as inline `style` contributions.
 
-- **`compose.with`.** This repository doesn't hold Praxis Kit's definition of `compose.with`. Assuming it stacks several behaviors onto one rendered target, each behavior maps to one layer with its own `owner`, and the ancestry ordering gives the nested-composition semantics of the contract. Choosing behaviors, turning variants and presets into layer contents, and resolving the target are all Praxis responsibilities. UniversalSlots is responsible only for applying, ordering and removing layers. Verify the actual `compose.with` semantics against this assumption before claiming compatibility.
+- **`compose.with`.** Checked against Praxis Kit 1.4.0's published type documentation (`ComposeOptions`). The earlier assumption here, that it stacks several behaviors onto one target, was only partly right:
+  - `compose: { with: Button }` declares that a component **always renders as if composed `asChild` into another Praxis component**. It is exactly equivalent to hand-writing `<Button asChild><ThisComponent {...props} /></Button>`. It adds one outer layer, not a set of behaviors.
+  - `with` renders bare, with its own defaults. `defaults` sets its variants; `allProps: true` also forwards this component's own props to it.
+  - Chains are possible: if `Button` itself declares `compose.with`, each link adds one more outer layer. That is ordinary nested composition.
+  - A consumer's explicit `asChild` or `render` always wins, and `compose` then doesn't apply.
+  - Praxis Kit documents `compose` as having no effect on its Lit and Web adapters today, because those adapters have no `asChild`.
+
+  How it would map onto the primitive for Praxis's web adapter:
+  - **Target:** the component's own custom-element host. In that adapter the host is the rendered element: Praxis writes the contract's classes and ARIA directly onto it (its documented "DOM host").
+  - **Layer:** `with`'s resolved host state (class, attributes, listeners) computed from its contract without rendering it, which Praxis's shared runtime already does for server rendering. Each link in a chain is one layer.
+  - **Precedence:** the target is the inner component, so its own pipeline output should win, as it does in `<Button asChild><X/></Button>`. The ownership model gives this regardless of order: attributes that X's pipeline already wrote win at composition, and attributes it writes later are claimed as the owner's. Class tokens from both concatenate, and the adapter restores its tokens when X's pipeline rewrites `class`.
+  - **Ordering gap:** the layers have no composing element to act as `owner`, because `with` is never rendered. Ordering then falls back to registration order, so Praxis would have to register the outermost link first. An explicit order for owner-less layers would be more robust and is a candidate addition to the adapter API (not a contract change).
+  - **Responsibilities:** resolving `with`'s contract, `defaults` and `allProps`, and the explicit-`asChild`-wins rule stay in Praxis Kit. UniversalSlots applies, orders and removes the layers.
+
 - **Praxis policies.** Praxis's React integration supplies child-first `mergeEvent`, Tailwind-aware `mergeClass` and `mergeStyles`. On the DOM, the `defaultPrevented` behavior maps to the built-in `skip-source-on-default-prevented` policy. A custom `mergeEvent` is unsupported. A Tailwind-aware class merge can't remove target tokens it doesn't own, so it would apply between layers but not against the target.
 
 ## 5. Contract gaps
