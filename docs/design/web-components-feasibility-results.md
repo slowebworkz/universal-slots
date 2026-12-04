@@ -151,7 +151,7 @@ This is a mapping, not a UniversalSlots API. UniversalSlots doesn't import Praxi
 
 ## 5. Contract gaps
 
-These need a framework-neutral decision in [Polymorphic Composition Semantics](./polymorphic-composition.md). They are recorded here only and are not resolved by this investigation.
+These were recorded by this investigation and are now resolved in [Polymorphic Composition Semantics](./polymorphic-composition.md): gaps 1–2 under "Host-state targets", 3–5 under "Event handlers", 6 under "Nested composition", 7 under "References and lifecycle", and all of them in the "Adapter capabilities" table. The original descriptions are kept below for context.
 
 1. **What counts as a target's explicit value when the target isn't a props record.** Options: treat present DOM state as explicit (this prototype's choice), or require the target's owner to declare its props. Either way, a target's explicit `undefined` has no DOM form.
 2. **Property-precedence capability.** Either specify that adapters may declare property target-wins as conditionally supported, or require a declaration channel from the target owner.
@@ -165,8 +165,8 @@ These need a framework-neutral decision in [Polymorphic Composition Semantics](.
 
 **Proceed, with documented limitations**, as an adapter-contained implementation. Prerequisites:
 
-- Resolve gaps 1–4 above in the contract, or declare them as adapter capability limits.
-- Then implement in a dedicated branch.
+- ~~Resolve gaps 1–4 above in the contract, or declare them as adapter capability limits.~~ Done: the contract now defines host-state targets and the declarable capabilities.
+- Implement in a dedicated branch.
 
 **On a shared DOM foundation (Lit and native):** the primitive touches only the DOM and coexisted with lit-html acting as the target's owner. That suggests a Lit adapter could wrap it (for example as an element directive). But no Lit directive was built here, so reuse is a hypothesis, not evidence. Keep the primitive inside the Web Components adapter. Extract it only after a Lit directive experiment shows a stable shared boundary. Nothing here imposes DOM assumptions on React or Preact, which wouldn't use it.
 

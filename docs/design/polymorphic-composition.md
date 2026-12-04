@@ -269,14 +269,47 @@ or consuming component library requires different event semantics.
   rendered host element.
 - The adapter owns framework-specific metadata and forwarding rules.
 
+#### Host-state targets
+
+Some targets are not described by a props record. An existing DOM element is
+the main case: the adapter composes onto it in place, and the element's own
+owner (plain code, a custom element, another renderer) keeps managing it.
+
+- For such a target, **present host state is the target's explicit value**:
+  a present attribute (including an empty one), a non-empty inline style
+  property, or an own instance property. A target value that appears after
+  composition is applied (for example, the owner writes or removes a
+  contributed attribute) is also explicit, and target-wins applies from then on.
+- Host state has no form for "present with `undefined`". An adapter for such
+  targets must document this. Explicit `undefined` between composing layers is
+  unaffected, because layers are props records.
+- Target-wins for **property values** is a declarable capability limit. Where
+  the platform cannot tell an owner-set property from its default, or cannot
+  observe property writes, the adapter must declare which property values it
+  can detect as target-set. Undetectable values are treated as absent, so the
+  composition value applies.
+
 ### Event handlers
 
 - Recognized event handlers are composed rather than treated as ordinary props.
 - By default, the target handler runs first; the composing handler runs second.
+  This ordering covers target handlers present when composition is applied or
+  updated. On platforms that order handlers by registration, such as the DOM,
+  a target handler registered later may run after the composing handler; an
+  adapter for such a platform must declare this.
 - By default, `preventDefault()` does not suppress the composing handler.
 - An adapter may override composition of two distinct callable handlers with
   `mergeEvent`; source-only, target-only, non-function, and identical-reference
   cases retain the core's defined handling.
+- The built-in `eventPolicy` values (`"chain"` and
+  `"skip-source-on-default-prevented"`) are required. A custom `mergeEvent` is
+  an optional capability: it needs the adapter to hold both handlers, which an
+  adapter composing onto host-state targets cannot do. Such an adapter must
+  declare it unsupported.
+- Propagation control other than `preventDefault()` is not specified. Whether
+  `stopPropagation()` or `stopImmediatePropagation()` in one composed handler
+  affects the other depends on how the adapter composes handlers (one combined
+  function versus separately registered listeners); adapters must document it.
 - Only handlers recognized by the adapter's event convention are composed.
   Arbitrary function-valued props are ordinary props and follow target-wins
   precedence.
@@ -300,6 +333,11 @@ or consuming component library requires different event semantics.
 - Original caller-owned ref objects are not mutated or replaced.
 - Cleanup/detachment follows the framework's lifecycle semantics and must be
   documented by the adapter.
+- Where the platform has no lifecycle for the target (for example an arbitrary
+  DOM element), explicit disposal is a valid lifecycle model: composition is
+  applied, updated and removed through a handle the caller controls. Removal
+  must undo only the adapter's own effects and leave values the target's owner
+  wrote in place.
 - An adapter that cannot provide compatible ref composition must report that
   capability as unsupported rather than silently dropping refs.
 
@@ -316,6 +354,11 @@ or consuming component library requires different event semantics.
 - Style properties are merged outermost to innermost, with the deepest target
   winning conflicts.
 - Ref composition includes all layers and follows the adapter's lifecycle rules.
+- Nesting order comes from the component tree. An adapter without a component
+  tree (for example one composing onto DOM elements) must accept an explicit
+  owner for each layer and order layers by the owners' ancestry. Where owners
+  are not given, it may fall back to registration order (earlier registration
+  is outer), and must document that fallback.
 
 ### Type-level contract
 
@@ -334,6 +377,18 @@ The shared contract defines the intended behavior. Adapters may declare a
 capability unsupported only when the framework cannot provide it reliably;
 they must not silently claim full conformance. Capability declarations should
 identify the affected behavior and explain the limitation.
+
+The contract names these declarable capabilities explicitly:
+
+| Capability                                    | Declarable as           |
+| --------------------------------------------- | ----------------------- |
+| Target-wins for property values               | Conditionally supported |
+| Explicit `undefined` from a host-state target | Not representable       |
+| Target-first order for later target handlers  | Registration order      |
+| Custom `mergeEvent`                           | Unsupported             |
+| Propagation control between handlers          | Adapter-documented      |
+| Nesting order without explicit owners         | Registration order      |
+| Ref composition                               | Unsupported (see above) |
 
 ## Deferred decisions
 
