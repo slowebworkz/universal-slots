@@ -1,0 +1,29 @@
+{
+  "name": "@universal-slots/dom",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Private DOM-level composition primitive shared by the UniversalSlots Web Components adapter.",
+  "license": "MIT",
+  "dependencies": {
+    "@universal-slots/core": "workspace:*"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "clean": "rm -rf dist",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "types": "./dist/index.d.ts",
+  "private": true
+}
