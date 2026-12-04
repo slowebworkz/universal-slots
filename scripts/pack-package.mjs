@@ -5,6 +5,7 @@ import { exit } from "node:process";
 import { fileURLToPath, URL } from "node:url";
 
 import {
+  copyToHandoff,
   findPackageTarball,
   removePackageTarballs,
 } from "./package-artifacts.mjs";
@@ -121,3 +122,10 @@ for (const exportTargets of Object.values(packedManifest.exports ?? {})) {
 }
 
 console.log(`\nLocal package artifact: ${tarballPath}`);
+
+const handoffPath = await copyToHandoff(tarballPath);
+if (handoffPath !== undefined) {
+  console.log(
+    `Copied for local consumers: ${handoffPath} (set UNIVERSAL_SLOTS_HANDOFF_DIR= to disable)`,
+  );
+}
