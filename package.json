@@ -12,6 +12,7 @@
     "lint": "turbo run lint && eslint eslint.config.ts vitest.config.ts scripts",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:browser": "pnpm --filter @universal-slots/web-components-research test",
     "typecheck": "pnpm -r typecheck",
     "prepare": "husky",
     "pack": "pnpm build && node scripts/pack-package.mjs",

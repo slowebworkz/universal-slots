@@ -19,7 +19,7 @@ Run it with:
 
 ```sh
 pnpm --filter @universal-slots/web-components-research exec playwright install chromium firefox webkit
-pnpm --filter @universal-slots/web-components-research test
+pnpm test:browser
 ```
 
 | Item              | Value                                                             |
@@ -187,4 +187,4 @@ Browser test plan (Chromium, Firefox and WebKit through Vitest browser mode; no 
 - Promote experiments 01–08 to adapter tests. Keep `platform:` cases as documentation tests, and turn `limitation:` and `mismatch:` cases into capability-declaration tests.
 - Run the framework-neutral cases of `@universal-slots/conformance` (ordinary precedence, explicit `undefined` between layers, event order and de-duplication, class/style merge, nested composition) through a DOM harness that expresses layers as `composeElement` calls.
 - Add cases still missing: form-associated custom elements (`ElementInternals`) as targets; SVG targets (`class` as an attribute; `className` is an `SVGAnimatedString`); `slotchange`-driven retargeting; and a Lit directive coexistence test, if a shared foundation is pursued.
-- Add CI: install Playwright browsers and run the research or adapter browser suite as a separate job, so the jsdom-based root `pnpm test` stays fast.
+- CI: the `browser-research` job in `.github/workflows/ci.yml` installs the Playwright browsers and runs `pnpm test:browser` separately from the jsdom-based `ci` job. Point it at the adapter's browser suite once the adapter exists.
