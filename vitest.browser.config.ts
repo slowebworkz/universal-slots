@@ -25,7 +25,12 @@ export default defineConfig({
   },
   // Pre-bundle up front; a mid-run optimizer reload breaks browser test files.
   optimizeDeps: {
-    include: ["remeda", "vue", "vue/server-renderer"],
+    include: [
+      "remeda",
+      "vue",
+      "vue/server-renderer",
+      "vue/dist/vue.esm-bundler.js",
+    ],
   },
   test: {
     include: ["{lib,implementations}/**/src/**/*.browser.test.ts"],

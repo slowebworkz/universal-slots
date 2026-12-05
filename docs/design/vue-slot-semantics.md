@@ -102,4 +102,4 @@ Vue's DOM renderer skips a listener for an event stamped no later than the momen
 The adapter's browser tests run in Chromium, Firefox and WebKit:
 
 - `implementations/vue/src/conformance.browser.test.ts`: the shared conformance cases restated for Vue with the same IDs. Declared differences have their own `declared:` cases.
-- `implementations/vue/src/*.browser.test.ts`: identity, slot shapes, precedence, listeners, class and style, refs, nesting, custom policies, and server rendering with hydration.
+- `implementations/vue/src/*.browser.test.ts`: identity, slot shapes, precedence, listeners, class and style, refs, nesting, custom policies, compiled templates (hoisted and stringified static content, `v-if` placeholders, template listeners), and server rendering with hydration.
