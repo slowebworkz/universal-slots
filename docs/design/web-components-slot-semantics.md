@@ -53,7 +53,7 @@ The target is not a props record, so **its present host state is its explicit va
 - An attribute present on the target, including an empty one, wins over a contribution.
 - A non-empty inline style property on the target wins.
 - An own instance property on the target wins.
-- If the target's owner later writes or removes an attribute or inline style property that the adapter contributed, the owner has claimed it: its value, including absence, wins from then on, and disposal leaves it alone.
+- If the target's owner later writes a different value to, or removes, an attribute or inline style property that the adapter contributed, the owner has claimed it: its value, including absence, wins from then on, and disposal leaves it alone. Only the net result the adapter observes counts: writing back the value the adapter contributed, or changing it and restoring it before the adapter observes the mutation, is not a claim.
 - If the owner withdraws a value of its own (for example a Lit binding switching to `nothing`), the attribute is absent and the contribution applies.
 
 Between composition layers, ordinary values follow Core's target-wins policy, including an inner layer's explicit `undefined`.
