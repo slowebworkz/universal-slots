@@ -19,6 +19,10 @@ are added when a version is prepared; do not publish a version with only an
 
 ### Fixed
 
+- `composeElement` (`universal-slots/web`) no longer treats an owner writing
+  back the identical value of a contributed attribute as a claim, so the
+  attribute is removed on `dispose()` as it is for inline style.
+
 ### Security
 
 ## [0.3.0] - 2026-12-04
