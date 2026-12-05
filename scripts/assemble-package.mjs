@@ -18,6 +18,7 @@ const workspaces = [
   { name: "adapter-utils", source: join(rootDir, "lib/adapter-utils/dist") },
   { name: "react", source: join(rootDir, "implementations/react/dist") },
   { name: "preact", source: join(rootDir, "implementations/preact/dist") },
+  { name: "vue", source: join(rootDir, "implementations/vue/dist") },
   { name: "dom", source: join(rootDir, "lib/dom/dist") },
   { name: "web", source: join(rootDir, "implementations/web-components/dist") },
 ];
@@ -62,7 +63,14 @@ for (const workspace of workspaces) {
 // those specifiers in emitted JavaScript and declarations. Core is public, so
 // it maps to the root export map's self-reference. Private workspaces map to a
 // relative path (see `privateWorkspaces`).
-for (const workspace of ["adapter-utils", "react", "preact", "dom", "web"]) {
+for (const workspace of [
+  "adapter-utils",
+  "react",
+  "preact",
+  "vue",
+  "dom",
+  "web",
+]) {
   const files = await listFiles(join(distDir, workspace));
   for (const path of files) {
     if (!/\.(?:js|mjs|cjs|d\.ts)$/.test(path)) continue;
@@ -105,6 +113,7 @@ for (const path of emittedFiles) {
     source.includes("@universal-slots/adapter-utils") ||
     source.includes("@universal-slots/dom") ||
     source.includes("@universal-slots/web-components") ||
+    source.includes("@universal-slots/vue") ||
     /(?:workspace:|catalog:|link:|file:)/.test(source)
   ) {
     throw new Error(
@@ -114,5 +123,5 @@ for (const path of emittedFiles) {
 }
 
 console.log(
-  "\nAssembled public package outputs in packages/universal-slots/dist (core, react, preact, web, and private adapter-utils and dom).",
+  "\nAssembled public package outputs in packages/universal-slots/dist (core, react, preact, vue, web, and private adapter-utils and dom).",
 );

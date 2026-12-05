@@ -1,6 +1,6 @@
 # Vue Composition: Feasibility Results
 
-Status: investigation results for [Vue Composition Feasibility](./vue-composition-feasibility.md). No adapter has been implemented, and the contract is unchanged.
+Status: investigation results for [Vue Composition Feasibility](./vue-composition-feasibility.md). The recommendation has since been implemented as the experimental `universal-slots/vue` adapter: see [Vue Slot Semantics](./vue-slot-semantics.md). The contract is unchanged.
 
 **Recommendation: proceed with documented limitations, using VNode composition.** Core's policies hold in Vue when the adapter merges with Core instead of Vue's `mergeProps` and clones an empty-props copy of the target. Target identity, component instances, both refs, nesting, and server rendering with hydration all behave as the contract requires. The limits are Vue's own, and each can be declared. The directive candidate is not recommended: it cannot reach component props or emits, and after hydration it mistakes its own server-rendered contributions for the element's.
 

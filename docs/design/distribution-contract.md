@@ -21,8 +21,8 @@ manifest, and single-tarball workflow.
   workspace packages.
 - Do not add a root `.` export, `main`, or root `types` entrypoint; consumers
   use the explicit subpath exports below.
-- Do not publish `@universal-slots/core`, `@universal-slots/react`, or
-  `@universal-slots/preact` as separate packages. Their package names remain
+- Do not publish `@universal-slots/core`, `@universal-slots/react`,
+  `@universal-slots/preact`, or `@universal-slots/vue` as separate packages. Their package names remain
   internal workspace identifiers only.
 
 The `universal-slots` package is the only release and versioning unit. Core and adapter
@@ -31,18 +31,20 @@ coordinated releases.
 
 ## 2. Public import surface
 
-The public API currently consists of four explicit subpath entrypoints:
+The public API currently consists of five explicit subpath entrypoints:
 
 | Import                   | Contents                                                                                    |
 | ------------------------ | ------------------------------------------------------------------------------------------- |
 | `universal-slots/core`   | Framework-neutral composition runtime and public composition types                          |
 | `universal-slots/react`  | React `Slot`, React composition options, and React target/type utilities                    |
 | `universal-slots/preact` | Preact `Slot`, Preact composition options, and Preact target/type utilities                 |
+| `universal-slots/vue`    | Vue `Slot`, `composeVNode`, `mergeVueProps`, and Vue composition option and source types    |
 | `universal-slots/web`    | Native Web Components `composeElement`, `composeSlottedChild`, and their layer/handle types |
 
 The package does not provide a root `universal-slots` entrypoint. Consumers
 must choose the framework-neutral or framework-specific subpath explicitly.
-The Preact subpath is experimental and currently targets Preact 11. The Web
+The Preact subpath is experimental and currently targets Preact 11. The Vue
+subpath is experimental and targets Vue 3.5 and later 3.x releases. The Web
 subpath is experimental and has no framework dependency, so it adds no peer
 dependency.
 
@@ -62,6 +64,10 @@ The current export map is:
     "./preact": {
       "types": "./dist/preact/index.d.ts",
       "import": "./dist/preact/index.js"
+    },
+    "./vue": {
+      "types": "./dist/vue/index.d.ts",
+      "import": "./dist/vue/index.js"
     },
     "./web": {
       "types": "./dist/web/index.d.ts",
@@ -92,6 +98,7 @@ lib/
 implementations/
 ├── react/
 ├── preact/
+├── vue/
 └── web-components/
 ```
 
@@ -99,6 +106,8 @@ implementations/
   source.
 - `implementations/react` owns React-specific element, event, and ref behavior.
 - `implementations/preact` owns Preact-specific VNode, event, and ref behavior.
+- `implementations/vue` owns Vue-specific VNode, listener, class, style, and
+  ref behavior.
 - `lib/dom` owns the DOM-level composition primitive (in-place overlay and
   ownership tracking). It is private and reached by the Web adapter only.
 - `implementations/web-components` owns the public Web surface and
@@ -113,7 +122,7 @@ implementations/
   mechanisms. They must not leak into the public manifest or packed output.
 
 The internal workspaces now live at `lib/core`, `lib/dom`,
-`implementations/react`, `implementations/preact`, and
+`implementations/react`, `implementations/preact`, `implementations/vue`, and
 `implementations/web-components`.
 Their manifests remain private workspace manifests and are not included in the
 public tarball.
@@ -134,6 +143,10 @@ dist/
 │   ├── index.d.ts
 │   └── ...
 ├── preact/
+│   ├── index.js
+│   ├── index.d.ts
+│   └── ...
+├── vue/
 │   ├── index.js
 │   ├── index.d.ts
 │   └── ...
@@ -170,20 +183,22 @@ public subpaths.
 | `peerDependencies` | `react`        | `^18.0.0  |                                                          | ^19.0.0` | Required when using the React subpath                       |
 | `peerDependencies` | `@types/react` | `^18.0.0  |                                                          | ^19.0.0` | Required for TypeScript consumers of the React declarations |
 | `peerDependencies` | `preact`       | `^11.0.0` | Required when using the experimental Preact subpath      |
+| `peerDependencies` | `vue`          | `^3.5.0`  | Required when using the experimental Vue subpath         |
 
-React, `@types/react`, and Preact are optional peers at the package level
-because a Core-only consumer must not need to install either framework. A
+React, `@types/react`, Preact, and Vue are optional peers at the package level
+because a Core-only consumer must not need to install any framework. A
 consumer using `universal-slots/react` is responsible for installing React 18
 or React 19; a TypeScript consumer of that subpath also needs matching React
 type declarations. A consumer using `universal-slots/preact`
-installs Preact 11.
+installs Preact 11, and one using `universal-slots/vue` installs Vue 3.5 or a
+later 3.x release.
 
 `react-dom` is not a public dependency or peer: the adapter does not import it.
 Testing libraries, TypeScript, Vitest, Playwright, ESLint, Prettier, Turbo,
 and other development tools remain development dependencies and are not
 included as public runtime dependencies.
 
-The peer metadata marks `react`, `@types/react`, and `preact` as optional.
+The peer metadata marks `react`, `@types/react`, `preact`, and `vue` as optional.
 Each framework subpath documents its corresponding consumer requirements.
 
 ## 6. Packed file allowlist
@@ -196,6 +211,7 @@ The published package contains only:
 - `docs/design/polymorphic-composition.md`
 - `docs/design/react-slot-semantics.md`
 - `docs/design/preact-slot-semantics.md`
+- `docs/design/vue-slot-semantics.md`
 - `docs/design/typescript-composition.md`
 - `docs/design/web-components-slot-semantics.md`
 
@@ -210,13 +226,13 @@ stable external repository URLs once those are established).
 
 - The `packages/universal-slots/package.json` version is the only published
   version.
-- One root build assembles Core, React, Preact, and Web in dependency order.
+- One root build assembles Core, React, Preact, Vue, and Web in dependency order.
 - One root pack command produces one `universal-slots-<version>.tgz` artifact
   in the ignored `artifacts/` directory.
 - The packed manifest contains concrete public dependencies and peer
   dependencies; it contains no `workspace:`, `catalog:`, `link:`, or `file:`
   dependency protocols.
-- Core, React, Preact, and Web are not packed or published as independent release
+- Core, React, Preact, Vue, and Web are not packed or published as independent release
   artifacts.
 
 The implementation and verification of assembly, packing, strict package
@@ -229,7 +245,7 @@ the single public version are addressed in US-009b.6.4.
 Before implementation proceeds, the following decisions must remain true:
 
 - A consumer installs one package: `universal-slots`.
-- Core, React, Preact, and Web are selected through their explicit public subpaths.
+- Core, React, Preact, Vue, and Web are selected through their explicit public subpaths.
 - No public root export or independent `@universal-slots/*` package is
   introduced.
 - Internal workspaces live under `lib/` and `implementations/` and remain

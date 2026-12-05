@@ -200,6 +200,16 @@ try {
         if (preactAvailable) {
           throw new Error("Preact was unexpectedly installed in the Core-only consumer.");
         }
+        let vueAvailable = false;
+        try {
+          import.meta.resolve("vue");
+          vueAvailable = true;
+        } catch {
+          // Vue is also intentionally absent from this consumer.
+        }
+        if (vueAvailable) {
+          throw new Error("Vue was unexpectedly installed in the Core-only consumer.");
+        }
 
         const calls = [];
         const result = mergeCompositionProps(
@@ -717,6 +727,150 @@ try {
   run("node", ["runtime.mjs"], preactDir);
   typecheck(preactDir);
 
+  // Vue consumer verifies the public adapter without React or Preact installed.
+  // VERIFY_VUE_VERSION installs another Vue release, so the advertised minimum
+  // (for example 3.5.0) can be checked, not only the locked version.
+  const vue = process.env.VERIFY_VUE_VERSION ?? readLockedCatalogVersion("vue");
+  const vuePinned = { ...pinned, vue, jsdom };
+  const vueDir = await createConsumer(
+    "vue",
+    { vue, jsdom, typescript },
+    {
+      "runtime.mjs": `
+        import { JSDOM } from "jsdom";
+
+        for (const framework of ["react", "preact"]) {
+          let available = false;
+          try {
+            import.meta.resolve(framework);
+            available = true;
+          } catch {
+            // The Vue adapter must not require another framework.
+          }
+          if (available) {
+            throw new Error(framework + " was unexpectedly installed in the Vue consumer.");
+          }
+        }
+
+        // Vue's DOM renderer reads document when it loads, so install the DOM
+        // globals before importing it.
+        const dom = new JSDOM("<!doctype html><html><body></body></html>");
+        for (const name of ["window", "document", "Node", "Element", "SVGElement", "HTMLElement"]) {
+          globalThis[name] = dom.window[name];
+        }
+        const { createApp, createSSRApp, defineComponent, h, ref } = await import("vue");
+        const { renderToString } = await import("vue/server-renderer");
+        const { Slot, composeVNode } = await import("universal-slots/vue");
+
+        const calls = [];
+        const root = defineComponent({
+          render: () =>
+            h(
+              Slot,
+              {
+                class: ["source-class"],
+                style: { color: "blue", padding: "4px" },
+                title: "source",
+                onClick: () => calls.push("source"),
+              },
+              () =>
+                h(
+                  "button",
+                  {
+                    class: "target-class",
+                    style: "color: red; margin: 2px",
+                    title: "target",
+                    onClick: () => calls.push("target"),
+                  },
+                  "consumer",
+                ),
+            ),
+        });
+
+        const container = document.createElement("div");
+        document.body.append(container);
+        const app = createApp(root);
+        app.mount(container);
+        const button = container.querySelector("button");
+        if (!button || button.className !== "source-class target-class") {
+          throw new Error("Vue Slot class composition failed.");
+        }
+        if (button.style.color !== "red" || button.style.padding !== "4px") {
+          throw new Error("Vue Slot style composition failed.");
+        }
+        if (button.getAttribute("title") !== "target") {
+          throw new Error("Vue Slot prop precedence failed.");
+        }
+        // Vue skips a listener for an event stamped no later than the moment it
+        // was attached, so let the clock move past mounting first.
+        await new Promise((resolve) => setTimeout(resolve, 2));
+        button.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+        if (calls.join(",") !== "target,source") {
+          throw new Error("Vue Slot event composition failed: " + calls.join(","));
+        }
+        app.unmount();
+
+        const targetRef = ref(null);
+        const sourceRef = ref(null);
+        const refApp = createApp(
+          defineComponent({
+            render: () => composeVNode(h("a", { ref: targetRef }), { ref: sourceRef }),
+          }),
+        );
+        refApp.mount(container);
+        if (!targetRef.value || targetRef.value !== sourceRef.value) {
+          throw new Error("Vue composeVNode ref composition failed.");
+        }
+        refApp.unmount();
+
+        const html = await renderToString(createSSRApp(root));
+        if (!html.includes('class="source-class target-class"') || !html.includes('title="target"')) {
+          throw new Error("Vue Slot server rendering failed: " + html);
+        }
+        dom.window.close();
+      `,
+      "consumer.ts": `
+        import { defineComponent, h, ref } from "vue";
+        import { Slot, composeVNode, mergeVueProps } from "universal-slots/vue";
+        import type {
+          SlotProps,
+          VueCompositionSource,
+          VueEventKey,
+          VueSlotCompositionOptions,
+        } from "universal-slots/vue";
+        import type { VNode } from "vue";
+
+        type Expect<Value extends true> = Value;
+        type EventKey = Expect<"onClick" extends VueEventKey ? true : false>;
+
+        const options: VueSlotCompositionOptions = {
+          eventPolicy: "skip-source-on-default-prevented",
+          mergeClass: (source, target) => [source, target],
+        };
+        const element = ref<Element | null>(null);
+        const source: VueCompositionSource = { class: "btn", ref: element };
+        const composed: VNode = composeVNode(h("a"), source, options);
+        const merged: Record<string, unknown> = mergeVueProps({ title: "s" }, { title: "t" });
+        const Root = defineComponent({
+          render: () => h(Slot, { composition: options, class: "btn" }, () => h("a")),
+        });
+        const slotProps: SlotProps = { composition: options };
+        // @ts-expect-error eventPolicy accepts only the built-in policies.
+        const invalid: VueSlotCompositionOptions = { eventPolicy: "first" };
+
+        void composed;
+        void merged;
+        void Root;
+        void invalid;
+        void slotProps;
+        type _Assertions = [EventKey];
+      `,
+    },
+    vuePinned,
+  );
+  run("node", ["runtime.mjs"], vueDir);
+  typecheck(vueDir);
+
   // Web Components consumer: no framework installed. jsdom provides the DOM
   // for a smoke check; real-browser behavior is covered by pnpm test:browser.
   const webPinned = { ...pinned, jsdom };
@@ -727,7 +881,7 @@ try {
       "runtime.mjs": `
         import { JSDOM } from "jsdom";
 
-        for (const framework of ["react", "preact"]) {
+        for (const framework of ["react", "preact", "vue"]) {
           let available = false;
           try {
             import.meta.resolve(framework);
@@ -825,7 +979,7 @@ try {
   typecheck(webDir);
 
   console.log(
-    "\nPacked package passed Core-only, React, Preact, and Web runtime/declaration checks.",
+    "\nPacked package passed Core-only, React, Preact, Vue, and Web runtime/declaration checks.",
   );
 } finally {
   await Promise.all(
