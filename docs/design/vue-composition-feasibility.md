@@ -1,6 +1,6 @@
 # Vue Composition Feasibility
 
-Status: investigation plan, not yet executed.
+Status: investigation plan. Motivating requirement recorded; desk research done: [Vue Composition: Desk Research](./vue-feasibility-desk-research.md). Experiments not yet run.
 
 ## Purpose
 
@@ -8,7 +8,26 @@ Assess whether UniversalSlots can provide its existing polymorphic composition c
 
 [Polymorphic Composition Semantics](./polymorphic-composition.md) lists Vue as a framework to evaluate "against concrete composition requirements before committing to support", and forbids creating an adapter only because a framework is on that list. This plan is the evaluation. Its outcome may be "do not implement".
 
-**Motivating requirement: to be recorded before the plan is executed.** The Web Components investigation was motivated by named Praxis Kit gaps (`asChild` and `compose.with` on its Lit and Web Components adapters). Record the equivalent here: which consumer needs `asChild`-style composition in Vue, and which of its use cases must work. Without one, stop after the desk research in [Mechanism candidates](#mechanism-candidates) and record the findings.
+## Motivating requirement
+
+Praxis Kit's Vue adapter supports `asChild` and `compose.with`, but it composes with Vue's own merge rather than the policy its React and Preact adapters share. As with the Web Components investigation, these are motivating use cases, not dependencies: UniversalSlots must not import Praxis Kit or define its API.
+
+Read from Praxis Kit `develop` at `9a96d56` (2026-12-02):
+
+- **`asChild`.** `adapters/vue/src/render.ts` builds the wrapper's contributions and applies them with `cloneVNode(child, attrs)`. A comment there says this is "the same policy the React/Preact Slot uses", meaning `mergeSlotProps` in `lib/adapter-utils`: the child wins ordinary props, the class is concatenated, the child wins style keys, and handlers are chained. `cloneVNode(target, source)` instead runs `mergeProps(target, source)`, so the wrapper wins ordinary props and style keys (see the [desk research](./vue-feasibility-desk-research.md#1-vues-merge-is-not-cores-merge)).
+- **`compose.with`.** `adapters/vue/src/create-contract-component.ts` renders the composing component as `h(With, { …, asChild: true }, { default: () => ownOutput })`. That is a nested `asChild`, so it has the same merge, plus layer ordering.
+- **Refs.** When a contract sets `onElement`, the contributions include a function `ref`. `cloneVNode` is called without `mergeRef`, so that ref replaces the child's own ref instead of being added to it.
+- **Cancellation.** Praxis Kit's React adapter skips the wrapper's handler when the child calls `preventDefault()` (see [the Praxis Kit integration](../integrations/praxis-kit.md)). Vue's merge always calls both.
+
+Use cases that must work:
+
+1. **`asChild` onto an element.** `<Button asChild><a href="/home">Home</a></Button>`: the anchor keeps its own attributes, and gains the button's class, ARIA and listeners.
+2. **`asChild` onto a component.** The target is a component, such as a router link, that forwards attributes to its root. Its instance must not remount.
+3. **`compose.with`.** `Card` composing `Surface`: `Surface` wraps `Card`'s output through `asChild`, nested inside any `asChild` the consumer adds.
+4. **Refs.** A contract's `onElement` ref and the child's own ref are both set to the target.
+5. **Child precedence.** A child's own ordinary prop or style key wins over the wrapper's, as it does in Praxis Kit's React adapter. For example, `<button type="submit">` keeps `type="submit"` under a wrapper that defaults `type` to `"button"`.
+
+**Responsibilities.** As with React, `Slottable` extraction and sibling rebuilding, child validation and diagnostics, contracts and variants, and `compose.with` orchestration (`defaults`, `allProps`, the explicit-`asChild`-wins rule) stay in Praxis Kit. UniversalSlots supplies the merge and the clone. Praxis Kit extracts its own target before cloning, so the investigation should consider a function that composes onto a given VNode, alongside or instead of a `Slot` component.
 
 Vue's `<slot>` and named or scoped slots are content projection. On their own they do not apply contributions to a target, so they are not polymorphic composition. A Vue adapter may read a default slot to find its target, as `asChild` libraries do, but the contract is about what happens to that target.
 
