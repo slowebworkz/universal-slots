@@ -22,6 +22,7 @@ catalog:
   react-dom: ^19.0.0
   remeda: ^2.59.0
   type-fest: ^5.10.0
+  vue: ^3.5.0
   typescript-eslint: ^8.74.0
   vitest: ^5.1.0
   # Held on the 6.x line. TS 7 breaks `turbo lint`/`typecheck` because typescript-eslint

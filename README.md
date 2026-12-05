@@ -4,7 +4,7 @@ Universal slot composition technology for modern UI frameworks.
 
 UniversalSlots defines framework-neutral composition policies and provides framework adapters that implement them without pretending that every framework has identical slot or projection semantics.
 
-> **Status:** Initial experimental release. Public APIs and behavior are not yet stable; the React adapter supports React 18 and 19, the Preact adapter targets Preact 11, and the Web Components adapter is experimental.
+> **Status:** Initial experimental release. Public APIs and behavior are not yet stable; the React adapter supports React 18 and 19, the Preact adapter targets Preact 11, the Vue adapter targets Vue 3.5, and the Web Components adapter is experimental.
 
 ## Installation
 
@@ -66,6 +66,52 @@ required. It also exports `PreactTargetProps`, `PreactTargetRef`,
 `PreactCompositionProps`, and `PreactEventKey` for typed adapter integrations. See the
 [Preact Slot semantics](./docs/design/preact-slot-semantics.md) for the full
 behavior and compatibility limits.
+
+## Vue adapter
+
+The experimental Vue adapter targets Vue 3.5 and later 3.x releases. Install Vue
+alongside the package and import the dedicated subpath:
+
+```sh
+pnpm add vue@^3.5 universal-slots
+```
+
+`Slot` composes its own attributes and listeners onto the single element or
+component in its default slot:
+
+```ts
+import { h } from "vue";
+import { Slot } from "universal-slots/vue";
+
+const Button = (props, { slots }) =>
+  props.asChild
+    ? h(Slot, { class: "btn" }, slots.default)
+    : h("button", { class: "btn" }, slots.default?.());
+```
+
+A component library that finds its own target can compose onto a VNode it
+already holds with `composeVNode`, which also sets a `ref` on the target
+alongside the target's own:
+
+```ts
+import { composeVNode } from "universal-slots/vue";
+
+composeVNode(
+  child,
+  { class: "btn", ref: onElement },
+  {
+    eventPolicy: "skip-source-on-default-prevented",
+  },
+);
+```
+
+The target's own props win. `class` and `style` accept every form Vue does,
+and listeners merge into one array, target first. Comments (such as a false
+`v-if`) and fragments in the slot are handled, and server-rendered output
+hydrates without mismatches. A `ref` on `<Slot>` refers to the `Slot`
+instance; use `composeVNode` to set one on the target. See the
+[Vue Slot semantics](./docs/design/vue-slot-semantics.md) for the full behavior
+and declared limits.
 
 ## Web Components adapter
 
@@ -142,8 +188,8 @@ The Core API merges props contributed by a composing source with props
 owned by the target that remains responsible for rendering. Ordinary target
 values take precedence, class strings are concatenated, style objects are
 shallowly merged with target values taking precedence, and recognized event
-handlers are composed target-first then source by default. The React and
-Preact `Slot` adapters also offer an opt-in `eventPolicy` that skips the source
+handlers are composed target-first then source by default. The React,
+Preact and Vue adapters also offer an opt-in `eventPolicy` that skips the source
 handler when the target prevents default; a custom `mergeEvent` takes precedence.
 
 ```ts
@@ -216,13 +262,13 @@ for the composition contract. Run `pnpm run pack` to create a local tarball.
   `packages/universal-slots`.
 - `lib/*` holds shared private infrastructure: Core, adapter utilities, the
   DOM composition primitive, and the conformance suite.
-- `implementations/*` holds the private React, Preact, and Web Components
+- `implementations/*` holds the private React, Preact, Vue, and Web Components
   implementations.
 - `packages/*` holds publishable distribution artifacts only. The single
   package there is assembled from the built `lib/` and `implementations/`
   outputs; it contains no duplicated source.
 - `apps/*` is intentionally omitted until an actual application is needed.
 
-Core, React, Preact, and Web Components are private implementation workspaces. Their build
+Core, React, Preact, Vue, and Web Components are private implementation workspaces. Their build
 outputs are assembled into the single public package, and workspace-only
 references are rewritten during assembly.

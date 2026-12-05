@@ -1,6 +1,6 @@
 # Package development
 
-The repository builds Core, React, Preact, and Web Components as private internal workspaces and
+The repository builds Core, React, Preact, Vue, and Web Components as private internal workspaces and
 assembles their output into one public `universal-slots` package. Consumers
 install one package and select an API through its documented subpath. See the
 [distribution contract](./design/distribution-contract.md).
@@ -14,7 +14,7 @@ pnpm build
 ```
 
 The build cleans and builds the internal Core workspace first, then builds the
-React and Preact adapters and the DOM primitive against Core's distributable
+React, Preact and Vue adapters and the DOM primitive against Core's distributable
 declarations, and the Web Components adapter against the DOM primitive's. It
 assembles them under `packages/universal-slots/dist/`:
 
@@ -23,13 +23,14 @@ packages/universal-slots/dist/
 ├── core/           public: universal-slots/core
 ├── react/          public: universal-slots/react
 ├── preact/         public: universal-slots/preact
+├── vue/            public: universal-slots/vue
 ├── web/            public: universal-slots/web
 ├── adapter-utils/  private implementation detail
 └── dom/            private implementation detail
 ```
 
-`core`, `react`, `preact`, and `web` are the four public entrypoints.
-`adapter-utils` and `dom` are private directories: the React and Preact builds
+`core`, `react`, `preact`, `vue`, and `web` are the five public entrypoints.
+`adapter-utils` and `dom` are private directories: the React, Preact and Vue builds
 import `adapter-utils`, and the Web build imports `dom`, by relative path. They
 must ship, but they have no export-map entry and are not a supported API. Do
 not import them from consumer code.
@@ -37,11 +38,11 @@ not import them from consumer code.
 The assembly step rewrites each adapter's internal `@universal-slots/core`
 import to the public self-reference `universal-slots/core` in JavaScript and
 declaration files. The package export map exposes `./core`, `./react`,
-`./preact`, and `./web`.
+`./preact`, `./vue`, and `./web`.
 
 ## Browser tests
 
-The DOM primitive and the Web Components adapter are tested in real browsers,
+The DOM primitive, the Web Components adapter and the Vue adapter are tested in real browsers,
 not jsdom. Their `*.browser.test.ts` files are excluded from `pnpm test` and run
 in Chromium, Firefox, and WebKit through `vitest.browser.config.ts`:
 
@@ -50,7 +51,7 @@ pnpm exec playwright install chromium firefox webkit   # once per machine
 pnpm test:browser
 ```
 
-`pnpm test:browser` also runs the Web Components research experiments. CI runs
+`pnpm test:browser` also runs the Web Components and Vue research experiments. CI runs
 it in the `browser-research` job inside Playwright's container image.
 
 ## Create one local package tarball
@@ -66,7 +67,7 @@ This rebuilds the package and creates one tarball under the ignored
 artifacts/universal-slots-<version>.tgz
 ```
 
-The pack step checks that all three public entrypoints and their declarations
+The pack step checks that every public entrypoint and its declarations
 are present and that the tarball contains only the package manifest, license, README,
 allowlisted design documentation, and the assembled `dist/` output. Re-running
 `pnpm run pack` replaces the previous `universal-slots-*.tgz` artifact.
@@ -103,10 +104,11 @@ pnpm verify:package
 
 To check the advertised minimum Preact release instead of the locked one, run
 `pnpm verify:package:preact-min`. It sets `VERIFY_PREACT_VERSION=11.0.0` for the
-Preact consumer.
+Preact consumer. `pnpm verify:package:vue-min` does the same for Vue, with
+`VERIFY_VUE_VERSION=3.5.0`.
 
 This builds and packs the public package, runs strict `publint`, then installs
-the resulting tarball into isolated Core-only, React, Preact, and Web consumers
+the resulting tarball into isolated Core-only, React, Preact, Vue, and Web consumers
 using exact package versions resolved in the repository lockfile, with the
 React 18 compatibility consumer pinned to React 18.3.1 and matching type
 packages. The package's
@@ -114,10 +116,13 @@ packages. The package's
 each consumer, and the check fails if any pinned version differs. Installation
 prefers the local pnpm store but can fall back to the registry when metadata or
 packages are not cached. The Core-only consumer verifies class, style, event, and ordinary-prop merging
-without React or Preact installed. The React 19 consumer renders the packaged
+without React, Preact or Vue installed. The React 19 consumer renders the packaged
 `Slot` with `react-dom/server`; a separate React 18 consumer verifies legacy
 element-ref extraction and ref lifecycle in jsdom. The Preact consumer renders
 its packaged `Slot` in jsdom without React installed. The React and Preact consumers verify class, style, and event-handler behavior.
+The Vue consumer, without React or Preact installed, renders its packaged
+`Slot` in jsdom and checks class, style, prop precedence, event order and
+`composeVNode` refs, then renders the same `Slot` with `vue/server-renderer`.
 The Web consumer, with no framework installed, smoke-checks `composeElement`
 and `composeSlottedChild` in jsdom; real-browser behavior is covered by
 `pnpm test:browser`.
@@ -130,12 +135,14 @@ removed after the check.
 import { mergeCompositionProps } from "universal-slots/core";
 import { Slot } from "universal-slots/react";
 import { Slot as PreactSlot } from "universal-slots/preact";
+import { Slot as VueSlot, composeVNode } from "universal-slots/vue";
 import { composeElement, composeSlottedChild } from "universal-slots/web";
 ```
 
 The React subpath supports React 18 and React 19. TypeScript consumers should
 install matching React 18 or React 19 type declarations. The experimental
 Preact subpath targets Preact 11 and requires the `preact` peer. The
+experimental Vue subpath targets Vue 3.5 and requires the `vue` peer. The
 experimental Web subpath needs no framework. Core-only consumers do not need to
 install any framework.
 

@@ -1,0 +1,36 @@
+{
+  "name": "@universal-slots/vue",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Vue integration for UniversalSlots.",
+  "license": "MIT",
+  "peerDependencies": {
+    "vue": "catalog:"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "clean": "rm -rf dist",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "vue": "catalog:"
+  },
+  "dependencies": {
+    "@universal-slots/adapter-utils": "workspace:*",
+    "@universal-slots/core": "workspace:*"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "private": true
+}

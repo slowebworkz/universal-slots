@@ -11,6 +11,14 @@ are added when a version is prepared; do not publish a version with only an
 
 ### Added
 
+- Add the experimental `universal-slots/vue` subpath for Vue 3.5 and later 3.x
+  releases. `Slot` composes its attributes and listeners onto the single
+  element or component in its default slot, and `composeVNode` composes onto a
+  VNode the caller already holds, setting a `ref` beside the target's own. The
+  target's own props win, `class` and `style` accept every Vue form, listeners
+  merge target-first, and server-rendered output hydrates without mismatches.
+  Vue is an optional peer dependency. See the Vue Slot semantics.
+
 ### Changed
 
 ### Deprecated
