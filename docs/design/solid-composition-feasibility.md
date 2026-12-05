@@ -1,6 +1,6 @@
 # Solid Composition Feasibility
 
-Status: investigation plan.
+Status: investigation plan. Desk research: [Solid Composition: Desk Research](./solid-feasibility-desk-research.md).
 
 ## Purpose
 
