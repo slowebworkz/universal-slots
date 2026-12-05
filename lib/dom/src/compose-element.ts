@@ -244,9 +244,13 @@ function processOwnerMutations(
       }
     } else if (state.applied.attrs.has(name)) {
       // The owner wrote or removed an attribute this adapter contributed. Its
-      // value, including absence, is now the target's explicit value.
-      state.claimedAttrs.add(name);
-      state.applied.attrs.delete(name);
+      // value, including absence, is now the target's explicit value, unless
+      // the net result is exactly what the adapter wrote: rewriting the same
+      // value is not a claim. Mirrors the style branch above.
+      if (el.getAttribute(name) !== state.applied.attrs.get(name)) {
+        state.claimedAttrs.add(name);
+        state.applied.attrs.delete(name);
+      }
     }
   }
   return classTouched;
