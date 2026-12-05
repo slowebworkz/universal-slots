@@ -1,6 +1,6 @@
 # Vue Composition: Desk Research
 
-Status: desk research for [Vue Composition Feasibility](./vue-composition-feasibility.md). No experiments have been run, no adapter has been implemented, and the contract is unchanged.
+Status: desk research for [Vue Composition Feasibility](./vue-composition-feasibility.md). The experiments have since been run: see [Vue Composition: Feasibility Results](./vue-feasibility-results.md).
 
 This document covers the [mechanism candidates](./vue-composition-feasibility.md#mechanism-candidates). It was written before the [motivating requirement](./vue-composition-feasibility.md#motivating-requirement) was recorded, so it doesn't evaluate those use cases. Every claim about Vue below was read from Vue's published source, not inferred from documentation. Claims that need a running renderer are listed under [Questions for the experiments](#questions-for-the-experiments) and are not settled here.
 
@@ -140,4 +140,4 @@ These need a running renderer, and map to the plan's experiments:
 
 ## Next step
 
-The [motivating requirement](./vue-composition-feasibility.md#motivating-requirement) is now recorded: Praxis Kit's Vue `asChild` and `compose.with`. The next step is the plan's experiments, in a private `research/vue` workspace.
+Done: the experiments ran in `research/vue`, and the questions above are answered in [Vue Composition: Feasibility Results](./vue-feasibility-results.md).
