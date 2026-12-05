@@ -148,7 +148,7 @@ Not run. Vue 3.6, which brings Vapor mode, is a release candidate (3.6.0-rc.18).
 
 ## Contract gaps
 
-1. **Handler arrays.** Core's `mergeEvent` runs only for two functions, so a target listener array wins and the source listener is lost (04). The prototype handles arrays in the adapter. Decide whether Core should accept handler arrays or the adapter keeps doing it; Solid and Svelte may raise the same question.
+1. **Handler arrays.** Core's `mergeEvent` runs only for two functions, so a target listener array wins and the source listener is lost (04). The prototype handles arrays in the adapter. Decide whether Core should accept handler arrays or the adapter keeps doing it. The Solid investigation recommends keeping them adapter-owned, since a Solid handler array is a bound handler, not a list: see [Solid Composition: Feasibility Results](./solid-feasibility-results.md#contract-gaps).
 
 No other contract change is needed. The remaining differences are capability declarations.
 
