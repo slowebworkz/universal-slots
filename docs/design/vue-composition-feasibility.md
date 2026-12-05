@@ -1,6 +1,6 @@
 # Vue Composition Feasibility
 
-Status: investigation plan. Motivating requirement recorded; desk research done: [Vue Composition: Desk Research](./vue-feasibility-desk-research.md). Experiments not yet run.
+Status: investigation plan, executed. Desk research: [Vue Composition: Desk Research](./vue-feasibility-desk-research.md). Results and recommendation: [Vue Composition: Feasibility Results](./vue-feasibility-results.md).
 
 ## Purpose
 
