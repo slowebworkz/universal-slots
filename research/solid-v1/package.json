@@ -1,0 +1,24 @@
+{
+  "name": "@universal-slots/solid-v1-research",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Solid 1.9 run of the Solid composition experiments. Not published.",
+  "license": "MIT",
+  "scripts": {
+    "lint": "eslint src",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@universal-slots/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "5.1.0",
+    "playwright": "^1.65.2",
+    "solid-js": "1.9.20",
+    "vite": "7.3.7",
+    "vite-plugin-solid": "2.11.17",
+    "vitest": "5.1.0"
+  }
+}

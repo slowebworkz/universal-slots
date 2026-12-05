@@ -12,7 +12,7 @@
     "lint": "turbo run lint && eslint eslint.config.ts vitest.config.ts vitest.browser.config.ts scripts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:browser": "vitest run --config vitest.browser.config.ts && pnpm --filter @universal-slots/web-components-research test && pnpm --filter @universal-slots/vue-research test",
+    "test:browser": "vitest run --config vitest.browser.config.ts && pnpm --filter @universal-slots/web-components-research test && pnpm --filter @universal-slots/vue-research test && pnpm --filter @universal-slots/solid-research test && pnpm --filter @universal-slots/solid-v1-research test",
     "typecheck": "pnpm -r typecheck",
     "prepare": "husky",
     "pack": "pnpm build && node scripts/pack-package.mjs",
@@ -43,6 +43,7 @@
     "turbo": "^2.11.11",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",
+    "vite": "7.3.7",
     "vitest": "catalog:",
     "vue": "catalog:"
   }
