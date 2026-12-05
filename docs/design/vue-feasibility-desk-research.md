@@ -2,9 +2,9 @@
 
 Status: desk research for [Vue Composition Feasibility](./vue-composition-feasibility.md). No experiments have been run, no adapter has been implemented, and the contract is unchanged.
 
-The plan has no motivating requirement recorded. It says to stop after the desk research in that case, so this document covers the [mechanism candidates](./vue-composition-feasibility.md#mechanism-candidates) only. Every claim about Vue below was read from Vue's published source, not inferred from documentation. Claims that need a running renderer are listed under [Questions for the experiments](#questions-for-the-experiments) and are not settled here.
+This document covers the [mechanism candidates](./vue-composition-feasibility.md#mechanism-candidates). It was written before the [motivating requirement](./vue-composition-feasibility.md#motivating-requirement) was recorded, so it doesn't evaluate those use cases. Every claim about Vue below was read from Vue's published source, not inferred from documentation. Claims that need a running renderer are listed under [Questions for the experiments](#questions-for-the-experiments) and are not settled here.
 
-**Finding: VNode composition is feasible on paper, with documented limitations. The directive candidate is not suitable as the primary mechanism.** Neither result is a recommendation to implement. That needs the motivating requirement and the browser experiments.
+**Finding: VNode composition is feasible on paper, with documented limitations. The directive candidate is not suitable as the primary mechanism.** Neither result is a recommendation to implement. That needs the browser experiments.
 
 ## Sources
 
@@ -140,4 +140,4 @@ These need a running renderer, and map to the plan's experiments:
 
 ## Next step
 
-Record the motivating requirement in the plan. Until then, this is where the investigation stops.
+The [motivating requirement](./vue-composition-feasibility.md#motivating-requirement) is now recorded: Praxis Kit's Vue `asChild` and `compose.with`. The next step is the plan's experiments, in a private `research/vue` workspace.
