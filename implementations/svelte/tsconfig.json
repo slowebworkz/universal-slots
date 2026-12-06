@@ -5,7 +5,7 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     // `svelte` declares `*.svelte` modules for the tests; the adapter itself
     // imports nothing from Svelte.
-    "types": ["@vitest/browser-playwright", "svelte"],
+    "types": ["@vitest/browser-playwright", "svelte", "vite/client"],
     // Typecheck against workspace sources so no prior build is needed.
     "paths": {
       "@universal-slots/adapter-utils": [

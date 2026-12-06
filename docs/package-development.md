@@ -73,6 +73,12 @@ also runs its own Vitest config, and `implementations/lit-floor-tests` runs the
 same test files, except server rendering, against Lit 3.0.0 with all four Lit
 packages pinned.
 
+The Svelte and Lit adapters also run their tests against each library's
+production build, with `pnpm --filter @universal-slots/svelte test:production`
+and `pnpm --filter @universal-slots/lit test:production` (Vitest's
+`--mode production`: the `production` export condition, and for Svelte
+`dev: false`).
+
 `pnpm test:browser` runs all of these, and the Web Components, Vue, Solid, Svelte and Lit
 research experiments. CI runs it in the `browser-research` job inside
 Playwright's container image.

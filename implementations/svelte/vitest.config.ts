@@ -68,10 +68,23 @@ const renderOnServer: BrowserCommand<[path: string]> = async (
 // and runs on Vite 7, so this workspace keeps its own config (Vite 8, which
 // the current Svelte plugin needs). implementations/svelte-floor-tests runs
 // the same tests on Svelte 5.33.5.
-export default defineConfig({
-  plugins: [svelte()],
+//
+// `vitest run --mode production` (`pnpm test:production`) runs them against
+// Svelte's production build: components compile with `dev: false`, and
+// packages resolve with the `production` export condition instead of
+// `development`, with their own pre-bundle cache.
+export default defineConfig(({ mode }) => ({
+  ...(mode === "production"
+    ? { cacheDir: "node_modules/.vite-production" }
+    : {}),
+  plugins: [svelte({ compilerOptions: { dev: mode !== "production" } })],
   define: { __EXPECTED_SVELTE__: JSON.stringify(svelteVersion) },
-  resolve: { alias: aliases },
+  resolve: {
+    alias: aliases,
+    ...(mode === "production"
+      ? { conditions: ["module", "browser", "production"] }
+      : {}),
+  },
   // Pre-bundle up front; a mid-run optimizer reload breaks browser test files.
   optimizeDeps: {
     include: ["remeda", "svelte/compiler"],
@@ -90,4 +103,4 @@ export default defineConfig({
       ],
     },
   },
-});
+}));

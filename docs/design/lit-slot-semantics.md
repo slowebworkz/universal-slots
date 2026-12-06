@@ -107,7 +107,7 @@ Unsupported. `@lit-labs/ssr` does not run element-part directives, and does not 
 | Element access                                  | The target element itself: `ref()` beside the directive, or `SlotComposition.target`. No ref object to compose.              |
 | Custom `mergeEvent`, `mergeClass`, `mergeStyle` | Unsupported, as in the Web adapter.                                                                                          |
 | Lit versions                                    | `lit` 3.0.0 and later 3.x. Server rendering from `lit` 3.1.2. Lit 2 is not supported.                                        |
-| Development build                               | The tests run Lit's development build. Production-build cases are still to be added.                                         |
+| Builds                                          | The tests run against Lit's development and production builds, with the same results.                                        |
 
 ## Compatibility
 
@@ -119,4 +119,5 @@ The adapter's browser tests run in Chromium, Firefox and WebKit:
 
 - `implementations/lit/src/conformance.browser.test.ts`: the shared conformance cases restated for Lit with the same IDs. Declared differences have their own `declared:` cases; behavior Lit does not change is covered by the Web adapter's conformance tests.
 - `implementations/lit/src/*.browser.test.ts`: identity, target shapes, precedence, handlers, class and style, element access, nesting, and server rendering with hydration, on the latest Lit. They are the feasibility experiments 01–08, promoted.
+- `pnpm --filter @universal-slots/lit test:production`: the same test files against Lit's production build (the `production` export condition). A build test in each run checks which build was loaded.
 - `implementations/lit-floor-tests`: the same test files against the 3.0.0 line, except server rendering.
