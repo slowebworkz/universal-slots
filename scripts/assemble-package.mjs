@@ -19,6 +19,7 @@ const workspaces = [
   { name: "react", source: join(rootDir, "implementations/react/dist") },
   { name: "preact", source: join(rootDir, "implementations/preact/dist") },
   { name: "vue", source: join(rootDir, "implementations/vue/dist") },
+  { name: "solid", source: join(rootDir, "implementations/solid/dist") },
   { name: "dom", source: join(rootDir, "lib/dom/dist") },
   { name: "web", source: join(rootDir, "implementations/web-components/dist") },
 ];
@@ -68,6 +69,7 @@ for (const workspace of [
   "react",
   "preact",
   "vue",
+  "solid",
   "dom",
   "web",
 ]) {
@@ -114,6 +116,7 @@ for (const path of emittedFiles) {
     source.includes("@universal-slots/dom") ||
     source.includes("@universal-slots/web-components") ||
     source.includes("@universal-slots/vue") ||
+    source.includes("@universal-slots/solid") ||
     /(?:workspace:|catalog:|link:|file:)/.test(source)
   ) {
     throw new Error(
@@ -123,5 +126,5 @@ for (const path of emittedFiles) {
 }
 
 console.log(
-  "\nAssembled public package outputs in packages/universal-slots/dist (core, react, preact, vue, web, and private adapter-utils and dom).",
+  "\nAssembled public package outputs in packages/universal-slots/dist (core, react, preact, vue, solid, web, and private adapter-utils and dom).",
 );

@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "preserve",
+    "jsxImportSource": "solid-js",
+    "types": ["@vitest/browser-playwright"],
+    "paths": {
+      "@universal-slots/adapter-utils": [
+        "../../lib/adapter-utils/src/index.ts"
+      ],
+      "@universal-slots/core": ["../../lib/core/src/index.ts"],
+      "@universal-slots/solid": ["../solid/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}

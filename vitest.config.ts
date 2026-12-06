@@ -24,7 +24,7 @@ export default defineConfig({
   test: {
     include: ["{lib,implementations,packages}/**/src/**/*.test.{ts,tsx}"],
     // Real-browser tests run through vitest.browser.config.ts.
-    exclude: [...configDefaults.exclude, "**/*.browser.test.ts"],
+    exclude: [...configDefaults.exclude, "**/*.browser.test.{ts,tsx}"],
     coverage: {
       reporter: ["text", "html"],
     },

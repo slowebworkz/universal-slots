@@ -18,6 +18,14 @@ are added when a version is prepared; do not publish a version with only an
   target's own props win, `class` and `style` accept every Vue form, listeners
   merge target-first, and server-rendered output hydrates without mismatches.
   Vue is an optional peer dependency. See the Vue Slot semantics.
+- Add the experimental `universal-slots/solid` subpath for Solid 1.9 and 2.0.
+  `composeProps` composes a wrapper's contributions with the target's own
+  props into one props object for the target to spread, so precedence no
+  longer depends on the order of the spread. The target's own props win,
+  `class` and `style` accept every Solid form, handlers (bound
+  `[handler, data]` pairs included) run target first, both refs are called,
+  and server-rendered output hydrates without mismatches. Solid is an optional
+  peer dependency. See the Solid Slot semantics.
 
 ### Changed
 

@@ -21,6 +21,8 @@ catalog:
   react: ^19.0.0
   react-dom: ^19.0.0
   remeda: ^2.59.0
+  "@solidjs/web": ^2.0.4
+  solid-js: ^2.0.4
   type-fest: ^5.10.0
   vue: ^3.5.0
   typescript-eslint: ^8.74.0
@@ -34,6 +36,9 @@ catalog:
 catalogs:
   typescript7:
     typescript: ^7.0.2
+  # Solid 1.9, for the Solid adapter's 1.9 tests and package check.
+  solid1:
+    solid-js: ^1.9.20
 minimumReleaseAgeExclude:
   - "@turbo/darwin-64@2.11.11"
   - "@turbo/darwin-arm64@2.11.11"

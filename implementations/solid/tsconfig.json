@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    // Tests are TSX compiled by the Solid 2 compiler; the adapter itself has no JSX.
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web",
+    "types": ["@vitest/browser-playwright"],
+    // Typecheck against workspace sources so no prior build is needed.
+    "paths": {
+      "@universal-slots/adapter-utils": [
+        "../../lib/adapter-utils/src/index.ts"
+      ],
+      "@universal-slots/core": ["../../lib/core/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}
