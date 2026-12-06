@@ -1,0 +1,26 @@
+{
+  "name": "@universal-slots/solid-research",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser experiments for Solid composition feasibility. Not published.",
+  "license": "MIT",
+  "scripts": {
+    "lint": "eslint src",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@universal-slots/core": "workspace:*",
+    "@universal-slots/dom": "workspace:*"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "@solidjs/web": "2.0.4",
+    "@vitest/browser-playwright": "5.1.0",
+    "playwright": "^1.65.2",
+    "solid-js": "2.0.4",
+    "vite": "^8.4.1",
+    "vitest": "5.1.0"
+  }
+}

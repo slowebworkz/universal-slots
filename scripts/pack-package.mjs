@@ -21,8 +21,16 @@ for (const entrypoint of [
   "react/index.d.ts",
   "preact/index.js",
   "preact/index.d.ts",
+  "vue/index.js",
+  "vue/index.d.ts",
+  "solid/index.js",
+  "solid/index.d.ts",
+  "svelte/index.js",
+  "svelte/index.d.ts",
   "web/index.js",
   "web/index.d.ts",
+  "lit/index.js",
+  "lit/index.d.ts",
 ]) {
   await readFile(join(packageDir, "dist", entrypoint)).catch(() => {
     throw new Error(
@@ -61,8 +69,16 @@ const required = [
   "package/dist/react/index.d.ts",
   "package/dist/preact/index.js",
   "package/dist/preact/index.d.ts",
+  "package/dist/vue/index.js",
+  "package/dist/vue/index.d.ts",
+  "package/dist/solid/index.js",
+  "package/dist/solid/index.d.ts",
+  "package/dist/svelte/index.js",
+  "package/dist/svelte/index.d.ts",
   "package/dist/web/index.js",
   "package/dist/web/index.d.ts",
+  "package/dist/lit/index.js",
+  "package/dist/lit/index.d.ts",
 ];
 for (const file of required) {
   if (!files.includes(file)) {
@@ -79,7 +95,11 @@ const allowedFiles = new Set([
   "package/docs/design/react-slot-semantics.md",
   "package/docs/design/typescript-composition.md",
   "package/docs/design/preact-slot-semantics.md",
+  "package/docs/design/vue-slot-semantics.md",
+  "package/docs/design/solid-slot-semantics.md",
+  "package/docs/design/svelte-slot-semantics.md",
   "package/docs/design/web-components-slot-semantics.md",
+  "package/docs/design/lit-slot-semantics.md",
 ]);
 const unexpected = files.filter(
   (file) =>

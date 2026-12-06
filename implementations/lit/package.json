@@ -1,0 +1,47 @@
+{
+  "name": "@universal-slots/lit",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Lit integration for UniversalSlots.",
+  "license": "MIT",
+  "peerDependencies": {
+    "lit": "^3.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "clean": "rm -rf dist",
+    "lint": "eslint src",
+    "test": "vitest run",
+    "test:production": "vitest run --mode production",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@universal-slots/dom": "workspace:*",
+    "@universal-slots/web-components": "workspace:*"
+  },
+  "devDependencies": {
+    "@lit-labs/ssr": "catalog:",
+    "@lit-labs/ssr-client": "catalog:",
+    "@lit/reactive-element": "catalog:",
+    "@vitest/browser-playwright": "5.1.0",
+    "lit": "catalog:",
+    "lit-element": "catalog:",
+    "lit-html": "catalog:",
+    "playwright": "^1.65.2",
+    "vite": "7.3.7",
+    "vitest": "5.1.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "private": true
+}

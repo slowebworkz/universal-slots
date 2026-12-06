@@ -37,13 +37,25 @@ interface LayerRecord {
 interface AppliedEffects {
   /** attribute name -> value this adapter wrote */
   attrs: Map<string, string>;
-  /** property name -> { value written, value before writing } */
-  props: Map<string, { written: unknown; previous: unknown }>;
+  /**
+   * property name -> { value contributed, value read back after writing,
+   * value before writing }
+   */
+  props: Map<
+    string,
+    { assigned: unknown; written: unknown; previous: unknown }
+  >;
   /** class tokens this adapter added (absent before) */
   classTokens: string[];
-  /** CSS property name -> value this adapter wrote */
-  style: Map<string, string>;
-  listeners: AbortController | undefined;
+  /** CSS property name -> { value contributed, value read back after writing } */
+  style: Map<string, { assigned: string; written: string }>;
+  /** event type -> the listeners registered for it and their controller */
+  listeners: Map<string, AppliedListeners>;
+}
+
+interface AppliedListeners {
+  readonly listeners: readonly NormalizedListener[];
+  readonly controller: AbortController;
 }
 
 interface TargetState {
@@ -102,7 +114,7 @@ function emptyEffects(): AppliedEffects {
     props: new Map(),
     classTokens: [],
     style: new Map(),
-    listeners: undefined,
+    listeners: new Map(),
   };
 }
 
@@ -236,7 +248,7 @@ function processOwnerMutations(
     if (name === "class") {
       classTouched = true;
     } else if (name === "style") {
-      for (const [prop, written] of state.applied.style) {
+      for (const [prop, { written }] of state.applied.style) {
         if (el.style.getPropertyValue(prop) !== written) {
           state.claimedStyle.add(prop);
           state.applied.style.delete(prop);
@@ -244,9 +256,13 @@ function processOwnerMutations(
       }
     } else if (state.applied.attrs.has(name)) {
       // The owner wrote or removed an attribute this adapter contributed. Its
-      // value, including absence, is now the target's explicit value.
-      state.claimedAttrs.add(name);
-      state.applied.attrs.delete(name);
+      // value, including absence, is now the target's explicit value, unless
+      // the net result is exactly what the adapter wrote: rewriting the same
+      // value is not a claim. Mirrors the style branch above.
+      if (el.getAttribute(name) !== state.applied.attrs.get(name)) {
+        state.claimedAttrs.add(name);
+        state.applied.attrs.delete(name);
+      }
     }
   }
   return classTouched;
@@ -267,13 +283,13 @@ function revertEffects(state: TargetState): void {
     el.classList.remove(...applied.classTokens);
     if (el.getAttribute("class") === "") el.removeAttribute("class");
   }
-  for (const [prop, written] of applied.style) {
+  for (const [prop, { written }] of applied.style) {
     if (el.style.getPropertyValue(prop) === written) {
       el.style.removeProperty(prop);
     }
   }
   if (el.getAttribute("style") === "") el.removeAttribute("style");
-  applied.listeners?.abort();
+  for (const { controller } of applied.listeners.values()) controller.abort();
   state.applied = emptyEffects();
 }
 
@@ -314,18 +330,50 @@ function toEventListener(
   };
 }
 
+function sameListeners(
+  a: readonly NormalizedListener[],
+  b: readonly NormalizedListener[],
+): boolean {
+  return (
+    a.length === b.length &&
+    a.every((l, i) => {
+      const m = b[i]!;
+      return (
+        l.handler === m.handler &&
+        l.capture === m.capture &&
+        l.once === m.once &&
+        l.passive === m.passive &&
+        l.skipIfPrevented === m.skipIfPrevented
+      );
+    })
+  );
+}
+
+/**
+ * Bring the target from the applied effects to `merged`, key by key. An
+ * effect whose contributed value is unchanged and still in place is left
+ * alone, so an update with equal contributions writes nothing and keeps
+ * listener registration (and therefore listener order).
+ */
 function applyEffects(state: TargetState, merged: MergedLayer): void {
   const el = state.target as HTMLElement;
   const { applied } = state;
 
   // Serialize every attribute before writing any, so an invalid value
   // throws before the target is touched.
-  const attributes = Object.entries(merged.attrs).map(
-    ([name, value]) =>
-      [name, serializeAttribute(name, value as AttributeValue)] as const,
-  );
+  const attributes = new Map<string, string>();
+  for (const [name, value] of Object.entries(merged.attrs)) {
+    const serialized = serializeAttribute(name, value as AttributeValue);
+    if (serialized !== undefined) attributes.set(name, serialized);
+  }
+  for (const [name, written] of applied.attrs) {
+    const current = el.getAttribute(name);
+    if (attributes.get(name) === written && current === written) continue;
+    if (current === written) el.removeAttribute(name);
+    applied.attrs.delete(name);
+  }
   for (const [name, serialized] of attributes) {
-    if (serialized === undefined) continue;
+    if (applied.attrs.has(name)) continue;
     if (state.claimedAttrs.has(name) || el.hasAttribute(name)) continue;
     el.setAttribute(name, serialized);
     applied.attrs.set(name, serialized);
@@ -345,41 +393,106 @@ function applyEffects(state: TargetState, merged: MergedLayer): void {
     }
   } else {
     const record = el as unknown as Record<string, unknown>;
+    for (const [name, entry] of applied.props) {
+      const unchanged =
+        Object.hasOwn(merged.props, name) &&
+        Object.is(merged.props[name], entry.assigned);
+      if (unchanged && record[name] === entry.written) continue;
+      if (record[name] === entry.written) record[name] = entry.previous;
+      applied.props.delete(name);
+    }
     for (const [name, value] of Object.entries(merged.props)) {
-      if (value === undefined) continue;
+      if (value === undefined || applied.props.has(name)) continue;
       // Only an own instance property is observable as set by the target;
       // IDL defaults are indistinguishable from owner-set values.
       if (Object.hasOwn(el, name)) continue;
       const previous = record[name];
       record[name] = value;
-      applied.props.set(name, { written: record[name], previous });
+      applied.props.set(name, {
+        assigned: value,
+        written: record[name],
+        previous,
+      });
     }
   }
 
-  applyClassTokens(state, merged.classValue);
-
-  for (const [rawName, value] of Object.entries(merged.style)) {
-    if (typeof value !== "string" || value === "") continue;
-    const prop = toKebab(rawName);
-    if (state.claimedStyle.has(prop)) continue;
-    if (el.style.getPropertyValue(prop) !== "") continue;
-    el.style.setProperty(prop, value);
-    applied.style.set(prop, el.style.getPropertyValue(prop));
+  // Class tokens are kept only when the tokens this adapter would add, in
+  // order, are exactly the ones it added and all are still present; any other
+  // change rewrites them so they stay source-first in merged order.
+  const ownTokens = new Set(applied.classTokens);
+  const wanted = (
+    typeof merged.classValue === "string"
+      ? merged.classValue.split(/\s+/).filter(Boolean)
+      : []
+  ).filter(
+    (token, index, all) =>
+      all.indexOf(token) === index &&
+      (ownTokens.has(token) || !el.classList.contains(token)),
+  );
+  const tokensUnchanged =
+    wanted.length === applied.classTokens.length &&
+    wanted.every(
+      (token, i) =>
+        token === applied.classTokens[i] && el.classList.contains(token),
+    );
+  if (!tokensUnchanged) {
+    if (applied.classTokens.length > 0) {
+      el.classList.remove(...applied.classTokens);
+      if (el.getAttribute("class") === "") el.removeAttribute("class");
+      applied.classTokens = [];
+    }
+    applyClassTokens(state, merged.classValue);
   }
 
-  if (merged.on.size > 0) {
+  const style = new Map<string, string>();
+  for (const [rawName, value] of Object.entries(merged.style)) {
+    if (typeof value === "string" && value !== "") {
+      style.set(toKebab(rawName), value);
+    }
+  }
+  let styleRemoved = false;
+  for (const [prop, { assigned, written }] of applied.style) {
+    const current = el.style.getPropertyValue(prop);
+    if (style.get(prop) === assigned && current === written) continue;
+    if (current === written) {
+      el.style.removeProperty(prop);
+      styleRemoved = true;
+    }
+    applied.style.delete(prop);
+  }
+  if (styleRemoved && el.getAttribute("style") === "") {
+    el.removeAttribute("style");
+  }
+  for (const [prop, value] of style) {
+    if (applied.style.has(prop) || state.claimedStyle.has(prop)) continue;
+    if (el.style.getPropertyValue(prop) !== "") continue;
+    el.style.setProperty(prop, value);
+    applied.style.set(prop, {
+      assigned: value,
+      written: el.style.getPropertyValue(prop),
+    });
+  }
+
+  // Listeners are kept or replaced per event type: re-registering a type
+  // moves its source listeners after every listener added since.
+  for (const [type, entry] of applied.listeners) {
+    const next = merged.on.get(type);
+    if (next && sameListeners(entry.listeners, next)) continue;
+    entry.controller.abort();
+    applied.listeners.delete(type);
+  }
+  for (const [type, listeners] of merged.on) {
+    if (applied.listeners.has(type)) continue;
     const controller = new AbortController();
-    applied.listeners = controller;
-    for (const [type, listeners] of merged.on) {
-      for (const listener of listeners) {
-        if (listener.once && state.firedOnce.has(listener.handler)) continue;
-        el.addEventListener(type, toEventListener(state, listener), {
-          capture: listener.capture,
-          once: listener.once,
-          passive: listener.passive,
-          signal: controller.signal,
-        });
-      }
+    applied.listeners.set(type, { listeners, controller });
+    for (const listener of listeners) {
+      if (listener.once && state.firedOnce.has(listener.handler)) continue;
+      el.addEventListener(type, toEventListener(state, listener), {
+        capture: listener.capture,
+        once: listener.once,
+        passive: listener.passive,
+        signal: controller.signal,
+      });
     }
   }
 }
@@ -391,9 +504,9 @@ function orderedLayers(state: TargetState): LayerRecord[] {
 function reconcile(state: TargetState): void {
   // 1. Anything observed so far was written by the owner.
   processOwnerMutations(state, state.observer.takeRecords());
-  // 2. Remove this adapter's previous effects, 3. apply the new ones.
+  // 2. Move from this adapter's previous effects to the new ones, writing
+  // only what changed. Merging and serializing throw before any write.
   try {
-    revertEffects(state);
     applyEffects(state, mergeLayers(orderedLayers(state)));
   } finally {
     // 4. Discard records produced by this adapter's own writes, including

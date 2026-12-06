@@ -1,0 +1,43 @@
+{
+  "name": "@universal-slots/solid",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Solid integration for UniversalSlots.",
+  "license": "MIT",
+  "peerDependencies": {
+    "solid-js": ">=1.9.0 <3"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "clean": "rm -rf dist",
+    "lint": "eslint src",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "@solidjs/web": "catalog:",
+    "@vitest/browser-playwright": "5.1.0",
+    "playwright": "^1.65.2",
+    "solid-js": "catalog:",
+    "vite": "^8.4.1",
+    "vitest": "catalog:"
+  },
+  "dependencies": {
+    "@universal-slots/adapter-utils": "workspace:*",
+    "@universal-slots/core": "workspace:*"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "private": true
+}

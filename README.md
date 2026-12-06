@@ -4,7 +4,7 @@ Universal slot composition technology for modern UI frameworks.
 
 UniversalSlots defines framework-neutral composition policies and provides framework adapters that implement them without pretending that every framework has identical slot or projection semantics.
 
-> **Status:** Initial experimental release. Public APIs and behavior are not yet stable; the React adapter supports React 18 and 19, the Preact adapter targets Preact 11, and the Web Components adapter is experimental.
+> **Status:** Initial experimental release. Public APIs and behavior are not yet stable; the React adapter supports React 18 and 19, the Preact adapter targets Preact 11, the Vue adapter targets Vue 3.5, the Solid adapter targets Solid 1.9 and 2.0, the Svelte adapter targets Svelte 5.33.5 and later 5.x, the Lit adapter targets Lit 3.0.0 and later 3.x, and the Web Components adapter is experimental.
 
 ## Installation
 
@@ -67,6 +67,119 @@ required. It also exports `PreactTargetProps`, `PreactTargetRef`,
 [Preact Slot semantics](./docs/design/preact-slot-semantics.md) for the full
 behavior and compatibility limits.
 
+## Vue adapter
+
+The experimental Vue adapter targets Vue 3.5 and later 3.x releases. Install Vue
+alongside the package and import the dedicated subpath:
+
+```sh
+pnpm add vue@^3.5 universal-slots
+```
+
+`Slot` composes its own attributes and listeners onto the single element or
+component in its default slot:
+
+```ts
+import { h } from "vue";
+import { Slot } from "universal-slots/vue";
+
+const Button = (props, { slots }) =>
+  props.asChild
+    ? h(Slot, { class: "btn" }, slots.default)
+    : h("button", { class: "btn" }, slots.default?.());
+```
+
+A component library that finds its own target can compose onto a VNode it
+already holds with `composeVNode`, which also sets a `ref` on the target
+alongside the target's own:
+
+```ts
+import { composeVNode } from "universal-slots/vue";
+
+composeVNode(
+  child,
+  { class: "btn", ref: onElement },
+  {
+    eventPolicy: "skip-source-on-default-prevented",
+  },
+);
+```
+
+The target's own props win. `class` and `style` accept every form Vue does,
+and listeners merge into one array, target first. Comments (such as a false
+`v-if`) and fragments in the slot are handled, and server-rendered output
+hydrates without mismatches. A `ref` on `<Slot>` refers to the `Slot`
+instance; use `composeVNode` to set one on the target. See the
+[Vue Slot semantics](./docs/design/vue-slot-semantics.md) for the full behavior
+and declared limits.
+
+## Solid adapter
+
+The experimental Solid adapter supports Solid 1.9 and 2.0 from one build.
+Install Solid alongside the package and import the dedicated subpath:
+
+```sh
+pnpm add solid-js universal-slots
+```
+
+Solid has no child description to clone, so there is no `Slot` component. A
+wrapper hands its contributions to the child, usually through a render prop,
+and the child spreads `composeProps` of those contributions and its own props:
+
+```tsx
+import { composeProps } from "universal-slots/solid";
+
+<Button asChild>
+  {(props) => {
+    const own = composeProps(props, { href: "/home", class: "link" });
+    return <a {...own}>Home</a>;
+  }}
+</Button>;
+```
+
+Precedence then follows the composition policies, not the order of the
+spread: the target's own props win, `class` and `style` accept every form
+Solid does, handlers run target first, and both refs are called. Every key
+stays reactive, so a changed contribution updates the element in place, and
+server-rendered output hydrates without mismatches. Compose once in the
+component body rather than inside the spread. See the
+[Solid Slot semantics](./docs/design/solid-slot-semantics.md) for the full
+behavior and declared limits.
+
+## Svelte adapter
+
+The experimental Svelte adapter supports Svelte 5.33.5 and later 5.x releases,
+in runes mode. Install Svelte alongside the package and import the dedicated
+subpath:
+
+```sh
+pnpm add svelte universal-slots
+```
+
+A snippet's output cannot be cloned, so there is no `Slot` component. A
+wrapper hands its contributions to the child through a snippet parameter, and
+the child spreads `composeProps` of those contributions and its own props:
+
+```svelte
+<script>
+  import { composeProps } from "universal-slots/svelte";
+</script>
+
+<Button asChild>
+  {#snippet child(props)}
+    <a {...composeProps(props, { href: "/home", class: "link" })}>Home</a>
+  {/snippet}
+</Button>
+```
+
+Precedence then follows the composition policies, not the order of the
+spread: the target's own props win, `class` and `style` accept every form
+Svelte does and come out as strings, lowercase handlers (`onclick`) run target
+first, and both sides' attachments receive the element. A changed contribution
+updates the element in place, and server-rendered output hydrates without
+warnings. See the [Svelte Slot semantics](./docs/design/svelte-slot-semantics.md)
+for the full behavior and declared limits.
+
 ## Web Components adapter
 
 The experimental Web Components adapter has no framework dependency. It
@@ -103,6 +216,46 @@ writes later are respected and never overwritten. Lifetime is explicit through
 `dispose()`. See the
 [Web Components composition semantics](./docs/design/web-components-slot-semantics.md)
 for precedence, nesting, Shadow DOM styling, and the declared capability limits.
+
+## Lit adapter
+
+The experimental Lit adapter supports Lit 3.0.0 and later 3.x releases. It is
+built on the Web Components adapter, with Lit's lifecycle wired in. Install
+Lit alongside the package and import the dedicated subpath:
+
+```sh
+pnpm add lit universal-slots
+```
+
+`compose(layer)` is an element directive for an element in a template, and
+`SlotComposition` is a reactive controller for an `asChild` host:
+
+```ts
+import { html, LitElement } from "lit";
+import { compose, SlotComposition } from "universal-slots/lit";
+
+html`<a
+  href="/home"
+  @click=${track}
+  ${compose({ class: "btn", on: { click: onPress } })}
+  >Home</a
+>`;
+
+class XButton extends LitElement {
+  #composition = new SlotComposition(this, () => ({ class: "btn" }));
+  render() {
+    return html`<slot></slot>`;
+  }
+}
+```
+
+The target's own bindings win, its `@event` handlers run first wherever the
+directive is written, and a re-render with an equal layer writes nothing.
+The directive follows Lit's template as it swaps, caches and repeats elements,
+and the controller composes after the host's first render and survives moves.
+Server-rendered markup has no contributions; they apply on hydration. See the
+[Lit Slot semantics](./docs/design/lit-slot-semantics.md) for the full
+behavior and declared limits.
 
 ## Goals
 
@@ -142,8 +295,8 @@ The Core API merges props contributed by a composing source with props
 owned by the target that remains responsible for rendering. Ordinary target
 values take precedence, class strings are concatenated, style objects are
 shallowly merged with target values taking precedence, and recognized event
-handlers are composed target-first then source by default. The React and
-Preact `Slot` adapters also offer an opt-in `eventPolicy` that skips the source
+handlers are composed target-first then source by default. The React,
+Preact, Vue, Solid and Svelte adapters also offer an opt-in `eventPolicy` that skips the source
 handler when the target prevents default; a custom `mergeEvent` takes precedence.
 
 ```ts
@@ -216,13 +369,13 @@ for the composition contract. Run `pnpm run pack` to create a local tarball.
   `packages/universal-slots`.
 - `lib/*` holds shared private infrastructure: Core, adapter utilities, the
   DOM composition primitive, and the conformance suite.
-- `implementations/*` holds the private React, Preact, and Web Components
-  implementations.
+- `implementations/*` holds the private React, Preact, Vue, Solid, Svelte, Web
+  Components, and Lit implementations.
 - `packages/*` holds publishable distribution artifacts only. The single
   package there is assembled from the built `lib/` and `implementations/`
   outputs; it contains no duplicated source.
 - `apps/*` is intentionally omitted until an actual application is needed.
 
-Core, React, Preact, and Web Components are private implementation workspaces. Their build
+Core, React, Preact, Vue, Solid, Svelte, Web Components, and Lit are private implementation workspaces. Their build
 outputs are assembled into the single public package, and workspace-only
 references are rewritten during assembly.

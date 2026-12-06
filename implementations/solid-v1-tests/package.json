@@ -1,0 +1,24 @@
+{
+  "name": "@universal-slots/solid-v1-tests",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Runs universal-slots/solid's tests against Solid 1.9. Not published.",
+  "license": "MIT",
+  "scripts": {
+    "lint": "eslint src",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@universal-slots/solid": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "5.1.0",
+    "playwright": "^1.65.2",
+    "solid-js": "catalog:solid1",
+    "vite": "7.3.7",
+    "vite-plugin-solid": "2.11.17",
+    "vitest": "catalog:"
+  }
+}

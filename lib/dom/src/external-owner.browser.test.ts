@@ -61,4 +61,39 @@ describe("plain DOM owner", () => {
     handle.update({ attrs: { title: "src again" } });
     expect(el.hasAttribute("title")).toBe(false);
   });
+
+  test("an owner rewriting a contributed attribute with the same value does not claim it", async () => {
+    const el = mount(`<div></div>`).firstElementChild!;
+    const handle = composeElement(el, { attrs: { "data-source": "composed" } });
+    // An owner that re-asserts every attribute it reads, e.g. a render pass.
+    for (const { name, value } of [...el.attributes]) {
+      el.setAttribute(name, value);
+    }
+    await flushMicrotasks();
+    handle.dispose();
+    expect(el.hasAttribute("data-source")).toBe(false);
+  });
+
+  test("an owner changing a contributed attribute and restoring it before observation does not claim it", async () => {
+    const el = mount(`<div></div>`).firstElementChild!;
+    const handle = composeElement(el, { attrs: { title: "src" } });
+    el.setAttribute("title", "owner");
+    el.setAttribute("title", "src");
+    await flushMicrotasks();
+    handle.update({ attrs: { title: "src again" } });
+    expect(el.getAttribute("title")).toBe("src again");
+    handle.dispose();
+    expect(el.hasAttribute("title")).toBe(false);
+  });
+
+  test("an owner writing a different value to a contributed attribute claims it", async () => {
+    const el = mount(`<div></div>`).firstElementChild!;
+    const handle = composeElement(el, { attrs: { title: "src" } });
+    el.setAttribute("title", "owner");
+    await flushMicrotasks();
+    handle.update({ attrs: { title: "src again" } });
+    expect(el.getAttribute("title")).toBe("owner");
+    handle.dispose();
+    expect(el.getAttribute("title")).toBe("owner");
+  });
 });

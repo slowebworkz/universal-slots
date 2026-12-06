@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@12.18.0",
   "scripts": {
-    "build": "pnpm --filter @universal-slots/core clean && pnpm --filter @universal-slots/core build && pnpm --filter @universal-slots/adapter-utils clean && pnpm --filter @universal-slots/adapter-utils build && pnpm --filter @universal-slots/react clean && pnpm --filter @universal-slots/react build && pnpm --filter @universal-slots/preact clean && pnpm --filter @universal-slots/preact build && pnpm --filter @universal-slots/dom clean && pnpm --filter @universal-slots/dom build && pnpm --filter @universal-slots/web-components clean && pnpm --filter @universal-slots/web-components build && pnpm typecheck && pnpm --filter universal-slots build",
+    "build": "pnpm --filter @universal-slots/core clean && pnpm --filter @universal-slots/core build && pnpm --filter @universal-slots/adapter-utils clean && pnpm --filter @universal-slots/adapter-utils build && pnpm --filter @universal-slots/react clean && pnpm --filter @universal-slots/react build && pnpm --filter @universal-slots/preact clean && pnpm --filter @universal-slots/preact build && pnpm --filter @universal-slots/vue clean && pnpm --filter @universal-slots/vue build && pnpm --filter @universal-slots/solid clean && pnpm --filter @universal-slots/solid build && pnpm --filter @universal-slots/svelte clean && pnpm --filter @universal-slots/svelte build && pnpm --filter @universal-slots/dom clean && pnpm --filter @universal-slots/dom build && pnpm --filter @universal-slots/web-components clean && pnpm --filter @universal-slots/web-components build && pnpm --filter @universal-slots/lit clean && pnpm --filter @universal-slots/lit build && pnpm typecheck && pnpm --filter universal-slots build",
     "clean": "turbo run clean && rm -rf packages/universal-slots/dist artifacts",
     "dev": "turbo run dev",
     "format": "prettier --write .",
@@ -12,12 +12,14 @@
     "lint": "turbo run lint && eslint eslint.config.ts vitest.config.ts vitest.browser.config.ts scripts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:browser": "vitest run --config vitest.browser.config.ts && pnpm --filter @universal-slots/web-components-research test",
+    "test:browser": "vitest run --config vitest.browser.config.ts && pnpm --filter @universal-slots/web-components-research test && pnpm --filter @universal-slots/vue-research test && pnpm --filter @universal-slots/solid-research test && pnpm --filter @universal-slots/solid-v1-research test && pnpm --filter @universal-slots/solid test && pnpm --filter @universal-slots/solid-v1-tests test && pnpm --filter @universal-slots/svelte-research test && pnpm --filter @universal-slots/svelte-floor-research test && pnpm --filter @universal-slots/svelte test && pnpm --filter @universal-slots/svelte-floor-tests test && pnpm --filter @universal-slots/svelte test:production && pnpm --filter @universal-slots/lit-research test && pnpm --filter @universal-slots/lit-floor-research test && pnpm --filter @universal-slots/lit test && pnpm --filter @universal-slots/lit-floor-tests test && pnpm --filter @universal-slots/lit test:production",
     "typecheck": "pnpm -r typecheck",
     "prepare": "husky",
     "pack": "pnpm build && node scripts/pack-package.mjs",
     "check:package": "publint --strict packages/universal-slots",
     "verify:package:preact-min": "pnpm run pack && VERIFY_PREACT_VERSION=11.0.0 node scripts/verify-consumer.mjs",
+    "verify:package:vue-min": "pnpm run pack && VERIFY_VUE_VERSION=3.5.0 node scripts/verify-consumer.mjs",
+    "verify:package:solid-min": "pnpm run pack && VERIFY_SOLID1_VERSION=1.9.0 node scripts/verify-consumer.mjs",
     "verify:package": "pnpm run pack && pnpm check:package && node scripts/verify-consumer.mjs",
     "release:check": "node scripts/validate-release.mjs"
   },
@@ -42,6 +44,8 @@
     "turbo": "^2.11.11",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",
-    "vitest": "catalog:"
+    "vite": "7.3.7",
+    "vitest": "catalog:",
+    "vue": "catalog:"
   }
 }

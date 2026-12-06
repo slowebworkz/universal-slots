@@ -21,6 +21,60 @@ are added when a version is prepared; do not publish a version with only an
 
 ### Security
 
+## [0.4.0] - 2026-12-06
+
+### Added
+
+- Add the experimental `universal-slots/vue` subpath for Vue 3.5 and later 3.x
+  releases. `Slot` composes its attributes and listeners onto the single
+  element or component in its default slot, and `composeVNode` composes onto a
+  VNode the caller already holds, setting a `ref` beside the target's own. The
+  target's own props win, `class` and `style` accept every Vue form, listeners
+  merge target-first, and server-rendered output hydrates without mismatches.
+  Vue is an optional peer dependency. See the Vue Slot semantics.
+- Add the experimental `universal-slots/solid` subpath for Solid 1.9 and 2.0.
+  `composeProps` composes a wrapper's contributions with the target's own
+  props into one props object for the target to spread, so precedence no
+  longer depends on the order of the spread. The target's own props win,
+  `class` and `style` accept every Solid form, handlers (bound
+  `[handler, data]` pairs included) run target first, both refs are called,
+  and server-rendered output hydrates without mismatches. Solid is an optional
+  peer dependency. See the Solid Slot semantics.
+- Add the experimental `universal-slots/svelte` subpath for Svelte 5.33.5 and
+  later 5.x, in runes mode. `composeProps` composes a wrapper's contributions
+  with the target's own props into one props object for the target to spread,
+  so precedence no longer depends on the order of the spread. The target's own
+  props win, `class` and `style` accept every Svelte form and render as
+  strings, lowercase handlers run target first, both sides' attachments are
+  kept, and server-rendered output hydrates without warnings. Svelte is an
+  optional peer dependency. See the Svelte Slot semantics.
+- Add the experimental `universal-slots/lit` subpath for Lit 3.0.0 and later
+  3.x releases. `compose(layer, options?)` is an element directive that
+  composes onto the element it is written on and follows Lit's template as it
+  updates, swaps, caches and repeats elements. `SlotComposition` is a reactive
+  controller that composes a host's layer onto the element it projects, from
+  the host's first render, and survives moves. Both build on
+  `universal-slots/web`: the target's own bindings win, its `@event` handlers
+  run first wherever the directive is written, and a re-render with an equal
+  layer writes nothing. Server-rendered markup has no contributions; they
+  apply on hydration. Lit is an optional peer dependency. See the Lit Slot
+  semantics.
+
+### Changed
+
+- `CompositionHandle.update` (`universal-slots/web`) writes only what changed.
+  An update with equal contributions writes nothing to the target, and the
+  listeners for an event type stay registered, in their place among the
+  target's listeners, unless that type's listeners change. Before, every
+  update removed and rewrote all contributions and re-registered every
+  listener after the target's, so listener order could change on an update.
+
+### Fixed
+
+- `composeElement` (`universal-slots/web`) no longer treats an owner writing
+  back the identical value of a contributed attribute as a claim, so the
+  attribute is removed on `dispose()` as it is for inline style.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

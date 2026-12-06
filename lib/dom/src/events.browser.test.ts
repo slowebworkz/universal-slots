@@ -31,7 +31,19 @@ describe("ordering", () => {
     expect(calls).toEqual(["source", "late target"]);
   });
 
-  test("an update re-registers source listeners after all current target listeners", () => {
+  test("an update that changes a type's listeners re-registers them after all current target listeners", () => {
+    const el = button();
+    const calls: string[] = [];
+    const handle = composeElement(el, {
+      on: { click: () => calls.push("source") },
+    });
+    el.addEventListener("click", () => calls.push("late target"));
+    handle.update({ on: { click: () => calls.push("new source") } });
+    el.click();
+    expect(calls).toEqual(["late target", "new source"]);
+  });
+
+  test("an update with the same listeners keeps their registration and order", () => {
     const el = button();
     const calls: string[] = [];
     const layer = { on: { click: () => calls.push("source") } };
@@ -39,7 +51,7 @@ describe("ordering", () => {
     el.addEventListener("click", () => calls.push("late target"));
     handle.update({ ...layer });
     el.click();
-    expect(calls).toEqual(["late target", "source"]);
+    expect(calls).toEqual(["source", "late target"]);
   });
 
   test("nested layers run deepest first: target, inner, outer", () => {

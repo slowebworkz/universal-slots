@@ -39,7 +39,10 @@ jobs:
       # Includes the build/pack pipeline, strict publint, and clean external consumers.
       - run: pnpm verify:package
 
-  # Real-browser Web Components composition experiments (research/web-components).
+  # Real-browser composition experiments (research/web-components, research/vue,
+  # research/solid, research/solid-v1, research/svelte, research/svelte-floor,
+  # research/lit, research/lit-floor)
+  # and the adapters that keep their own browser configs (Solid, Svelte, Lit).
   # Separate from `ci` so the jsdom-based suite stays fast.
   browser-research:
     runs-on: ubuntu-latest

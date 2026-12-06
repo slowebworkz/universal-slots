@@ -1,8 +1,8 @@
 {
   "name": "universal-slots",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
-  "description": "Framework-neutral composition policies with React, Preact, and native Web Components adapters.",
+  "description": "Framework-neutral composition policies with React, Preact, Vue, Solid, Svelte, Lit, and native Web Components adapters.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -17,7 +17,11 @@
     "docs/design/react-slot-semantics.md",
     "docs/design/typescript-composition.md",
     "docs/design/preact-slot-semantics.md",
-    "docs/design/web-components-slot-semantics.md"
+    "docs/design/vue-slot-semantics.md",
+    "docs/design/solid-slot-semantics.md",
+    "docs/design/svelte-slot-semantics.md",
+    "docs/design/web-components-slot-semantics.md",
+    "docs/design/lit-slot-semantics.md"
   ],
   "exports": {
     "./core": {
@@ -32,9 +36,25 @@
       "types": "./dist/preact/index.d.ts",
       "import": "./dist/preact/index.js"
     },
+    "./vue": {
+      "types": "./dist/vue/index.d.ts",
+      "import": "./dist/vue/index.js"
+    },
+    "./solid": {
+      "types": "./dist/solid/index.d.ts",
+      "import": "./dist/solid/index.js"
+    },
+    "./svelte": {
+      "types": "./dist/svelte/index.d.ts",
+      "import": "./dist/svelte/index.js"
+    },
     "./web": {
       "types": "./dist/web/index.d.ts",
       "import": "./dist/web/index.js"
+    },
+    "./lit": {
+      "types": "./dist/lit/index.d.ts",
+      "import": "./dist/lit/index.js"
     }
   },
   "dependencies": {
@@ -44,7 +64,11 @@
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",
     "@types/react": "^18.0.0 || ^19.0.0",
-    "preact": "^11.0.0"
+    "preact": "^11.0.0",
+    "vue": "^3.5.0",
+    "solid-js": ">=1.9.0 <3",
+    "svelte": ">=5.33.5 <6",
+    "lit": "^3.0.0"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -54,6 +78,18 @@
       "optional": true
     },
     "preact": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    },
+    "svelte": {
+      "optional": true
+    },
+    "lit": {
       "optional": true
     }
   },
@@ -70,6 +106,10 @@
     "react",
     "typescript",
     "preact",
+    "vue",
+    "solid",
+    "svelte",
+    "lit",
     "web-components",
     "custom-elements"
   ],

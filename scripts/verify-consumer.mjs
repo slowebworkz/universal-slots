@@ -12,17 +12,17 @@ const lockfile = await readFile(join(rootDir, "pnpm-lock.yaml"), "utf8");
 const tarball = await findPackageTarball(rootDir);
 const directories = [];
 
-function readLockedCatalogVersion(packageName) {
+function readLockedCatalogVersion(packageName, catalog = "default") {
   const lines = lockfile.split(/\r?\n/);
   let inDefaultCatalog = false;
   let currentPackage = null;
 
   for (const line of lines) {
     if (line === "catalogs:") continue;
-    // A two-space header opens a catalog; only the default one is read, so
-    // entries from named catalogs (for example `typescript7`) never match.
+    // A two-space header opens a catalog; only the requested one is read, so
+    // entries from other catalogs (for example `typescript7`) never match.
     if (/^ {2}\S.*:$/.test(line)) {
-      inDefaultCatalog = line === "  default:";
+      inDefaultCatalog = line === `  ${catalog}:`;
       currentPackage = null;
       continue;
     }
@@ -47,7 +47,7 @@ function readLockedCatalogVersion(packageName) {
   }
 
   throw new Error(
-    `Could not find the resolved default catalog version for ${packageName} in pnpm-lock.yaml.`,
+    `Could not find the resolved ${catalog} catalog version for ${packageName} in pnpm-lock.yaml.`,
   );
 }
 
@@ -199,6 +199,46 @@ try {
         }
         if (preactAvailable) {
           throw new Error("Preact was unexpectedly installed in the Core-only consumer.");
+        }
+        let vueAvailable = false;
+        try {
+          import.meta.resolve("vue");
+          vueAvailable = true;
+        } catch {
+          // Vue is also intentionally absent from this consumer.
+        }
+        if (vueAvailable) {
+          throw new Error("Vue was unexpectedly installed in the Core-only consumer.");
+        }
+        let solidAvailable = false;
+        try {
+          import.meta.resolve("solid-js");
+          solidAvailable = true;
+        } catch {
+          // Solid is also intentionally absent from this consumer.
+        }
+        if (solidAvailable) {
+          throw new Error("Solid was unexpectedly installed in the Core-only consumer.");
+        }
+        let svelteAvailable = false;
+        try {
+          import.meta.resolve("svelte");
+          svelteAvailable = true;
+        } catch {
+          // Svelte is also intentionally absent from this consumer.
+        }
+        if (svelteAvailable) {
+          throw new Error("Svelte was unexpectedly installed in the Core-only consumer.");
+        }
+        let litAvailable = false;
+        try {
+          import.meta.resolve("lit");
+          litAvailable = true;
+        } catch {
+          // Lit is also intentionally absent from this consumer.
+        }
+        if (litAvailable) {
+          throw new Error("Lit was unexpectedly installed in the Core-only consumer.");
         }
 
         const calls = [];
@@ -717,6 +757,674 @@ try {
   run("node", ["runtime.mjs"], preactDir);
   typecheck(preactDir);
 
+  // Vue consumer verifies the public adapter without React or Preact installed.
+  // VERIFY_VUE_VERSION installs another Vue release, so the advertised minimum
+  // (for example 3.5.0) can be checked, not only the locked version.
+  const vue = process.env.VERIFY_VUE_VERSION ?? readLockedCatalogVersion("vue");
+  const vuePinned = { ...pinned, vue, jsdom };
+  const vueDir = await createConsumer(
+    "vue",
+    { vue, jsdom, typescript },
+    {
+      "runtime.mjs": `
+        import { JSDOM } from "jsdom";
+
+        for (const framework of ["react", "preact"]) {
+          let available = false;
+          try {
+            import.meta.resolve(framework);
+            available = true;
+          } catch {
+            // The Vue adapter must not require another framework.
+          }
+          if (available) {
+            throw new Error(framework + " was unexpectedly installed in the Vue consumer.");
+          }
+        }
+
+        // Vue's DOM renderer reads document when it loads, so install the DOM
+        // globals before importing it.
+        const dom = new JSDOM("<!doctype html><html><body></body></html>");
+        for (const name of ["window", "document", "Node", "Element", "SVGElement", "HTMLElement"]) {
+          globalThis[name] = dom.window[name];
+        }
+        const { createApp, createSSRApp, defineComponent, h, ref } = await import("vue");
+        const { renderToString } = await import("vue/server-renderer");
+        const { Slot, composeVNode } = await import("universal-slots/vue");
+
+        const calls = [];
+        const root = defineComponent({
+          render: () =>
+            h(
+              Slot,
+              {
+                class: ["source-class"],
+                style: { color: "blue", padding: "4px" },
+                title: "source",
+                onClick: () => calls.push("source"),
+              },
+              () =>
+                h(
+                  "button",
+                  {
+                    class: "target-class",
+                    style: "color: red; margin: 2px",
+                    title: "target",
+                    onClick: () => calls.push("target"),
+                  },
+                  "consumer",
+                ),
+            ),
+        });
+
+        const container = document.createElement("div");
+        document.body.append(container);
+        const app = createApp(root);
+        app.mount(container);
+        const button = container.querySelector("button");
+        if (!button || button.className !== "source-class target-class") {
+          throw new Error("Vue Slot class composition failed.");
+        }
+        if (button.style.color !== "red" || button.style.padding !== "4px") {
+          throw new Error("Vue Slot style composition failed.");
+        }
+        if (button.getAttribute("title") !== "target") {
+          throw new Error("Vue Slot prop precedence failed.");
+        }
+        // Vue skips a listener for an event stamped no later than the moment it
+        // was attached, so let the clock move past mounting first.
+        await new Promise((resolve) => setTimeout(resolve, 2));
+        button.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+        if (calls.join(",") !== "target,source") {
+          throw new Error("Vue Slot event composition failed: " + calls.join(","));
+        }
+        app.unmount();
+
+        const targetRef = ref(null);
+        const sourceRef = ref(null);
+        const refApp = createApp(
+          defineComponent({
+            render: () => composeVNode(h("a", { ref: targetRef }), { ref: sourceRef }),
+          }),
+        );
+        refApp.mount(container);
+        if (!targetRef.value || targetRef.value !== sourceRef.value) {
+          throw new Error("Vue composeVNode ref composition failed.");
+        }
+        refApp.unmount();
+
+        const html = await renderToString(createSSRApp(root));
+        if (!html.includes('class="source-class target-class"') || !html.includes('title="target"')) {
+          throw new Error("Vue Slot server rendering failed: " + html);
+        }
+        dom.window.close();
+      `,
+      "consumer.ts": `
+        import { defineComponent, h, ref } from "vue";
+        import { Slot, composeVNode, mergeVueProps } from "universal-slots/vue";
+        import type {
+          SlotProps,
+          VueCompositionSource,
+          VueEventKey,
+          VueSlotCompositionOptions,
+        } from "universal-slots/vue";
+        import type { VNode } from "vue";
+
+        type Expect<Value extends true> = Value;
+        type EventKey = Expect<"onClick" extends VueEventKey ? true : false>;
+
+        const options: VueSlotCompositionOptions = {
+          eventPolicy: "skip-source-on-default-prevented",
+          mergeClass: (source, target) => [source, target],
+        };
+        const element = ref<Element | null>(null);
+        const source: VueCompositionSource = { class: "btn", ref: element };
+        const composed: VNode = composeVNode(h("a"), source, options);
+        const merged: Record<string, unknown> = mergeVueProps({ title: "s" }, { title: "t" });
+        const Root = defineComponent({
+          render: () => h(Slot, { composition: options, class: "btn" }, () => h("a")),
+        });
+        const slotProps: SlotProps = { composition: options };
+        // @ts-expect-error eventPolicy accepts only the built-in policies.
+        const invalid: VueSlotCompositionOptions = { eventPolicy: "first" };
+
+        void composed;
+        void merged;
+        void Root;
+        void invalid;
+        void slotProps;
+        type _Assertions = [EventKey];
+      `,
+    },
+    vuePinned,
+  );
+  run("node", ["runtime.mjs"], vueDir);
+  typecheck(vueDir);
+
+  // Solid consumers: the adapter supports Solid 1.9 and 2.0 from one build and
+  // imports nothing from Solid, so each version is checked on its own, without
+  // React, Preact or Vue. VERIFY_SOLID1_VERSION installs another 1.9 release,
+  // so the advertised minimum (1.9.0) can be checked.
+  const solid2 = readLockedCatalogVersion("solid-js");
+  const solidWeb = readLockedCatalogVersion("@solidjs/web");
+  const solid2Dir = await createConsumer(
+    "solid2",
+    { "solid-js": solid2, "@solidjs/web": solidWeb, typescript },
+    {
+      "runtime.mjs": `
+        for (const framework of ["react", "preact", "vue"]) {
+          let available = false;
+          try {
+            import.meta.resolve(framework);
+            available = true;
+          } catch {
+            // The Solid adapter must not require another framework.
+          }
+          if (available) {
+            throw new Error(framework + " was unexpectedly installed in the Solid consumer.");
+          }
+        }
+
+        // Node resolves Solid's server build, which renders without a DOM.
+        const { renderToString, ssrElement } = await import("@solidjs/web");
+        const { composeProps } = await import("universal-slots/solid");
+
+        const calls = [];
+        const props = composeProps(
+          {
+            class: ["source", { on: true }],
+            style: "color: blue; padding: 4px",
+            title: "source",
+            "data-source": "1",
+            onClick: () => calls.push("source"),
+            ref: () => calls.push("source-ref"),
+          },
+          {
+            class: "target",
+            style: { color: "red" },
+            title: "target",
+            onClick: () => calls.push("target"),
+            ref: () => calls.push("target-ref"),
+          },
+        );
+        if (props.class !== "source on target") {
+          throw new Error("Solid class composition failed: " + props.class);
+        }
+        if (props.title !== "target") throw new Error("Solid prop precedence failed.");
+        props.onClick(new Event("click"));
+        props.ref({});
+        if (calls.join(",") !== "target,source,target-ref,source-ref") {
+          throw new Error("Solid handler or ref composition failed: " + calls.join(","));
+        }
+
+        const skipped = [];
+        const skip = composeProps(
+          { onClick: () => skipped.push("source") },
+          { onClick: (event) => event.preventDefault() },
+          { eventPolicy: "skip-source-on-default-prevented" },
+        );
+        skip.onClick(new Event("click", { cancelable: true }));
+        if (skipped.length !== 0) throw new Error("Solid skip-source policy failed.");
+
+        const html = renderToString(() => ssrElement("button", props, "go", false));
+        // Solid 1.9's server renderer adds a trailing space inside class.
+        if (!/class="source on target ?"/.test(html)) {
+          throw new Error("Solid server rendering has the wrong class: " + html);
+        }
+        for (const expected of ['title="target"', 'data-source="1"', "color:red", "padding:4px"]) {
+          if (!html.includes(expected)) {
+            throw new Error("Solid server rendering is missing " + expected + ": " + html);
+          }
+        }
+      `,
+      "consumer.ts": `
+        import {
+          composeProps,
+          isSolidHandlerKey,
+          mergeSolidClass,
+          mergeSolidStyle,
+        } from "universal-slots/solid";
+        import type {
+          SolidCompositionOptions,
+          SolidEventKey,
+          SolidProps,
+        } from "universal-slots/solid";
+
+        type Expect<Value extends true> = Value;
+        type EventKey = Expect<"onClick" extends SolidEventKey ? true : false>;
+
+        const options: SolidCompositionOptions = {
+          eventPolicy: "skip-source-on-default-prevented",
+          mergeClass: (source, target) => [source, target],
+        };
+        const composed: SolidProps = composeProps({ class: "a" }, { class: "b" }, options);
+        const handler: boolean = isSolidHandlerKey("onClick");
+        const className: unknown = mergeSolidClass("a", { b: true });
+        const style: unknown = mergeSolidStyle("color: red", { padding: "4px" });
+        // @ts-expect-error eventPolicy accepts only the built-in policies.
+        const invalid: SolidCompositionOptions = { eventPolicy: "first" };
+
+        void composed;
+        void handler;
+        void className;
+        void style;
+        void invalid;
+        type _Assertions = [EventKey];
+      `,
+    },
+    { ...pinned, "solid-js": solid2, "@solidjs/web": solidWeb },
+  );
+  run("node", ["runtime.mjs"], solid2Dir);
+  typecheck(solid2Dir);
+
+  const solid1 =
+    process.env.VERIFY_SOLID1_VERSION ??
+    readLockedCatalogVersion("solid-js", "solid1");
+  const solid1Dir = await createConsumer(
+    "solid1",
+    { "solid-js": solid1, typescript },
+    {
+      "runtime.mjs": `
+        for (const framework of ["react", "preact", "vue"]) {
+          let available = false;
+          try {
+            import.meta.resolve(framework);
+            available = true;
+          } catch {
+            // The Solid adapter must not require another framework.
+          }
+          if (available) {
+            throw new Error(framework + " was unexpectedly installed in the Solid consumer.");
+          }
+        }
+
+        // Node resolves Solid's server build, which renders without a DOM.
+        const { renderToString, ssrElement } = await import("solid-js/web");
+        const { composeProps } = await import("universal-slots/solid");
+
+        const calls = [];
+        const props = composeProps(
+          {
+            class: ["source", { on: true }],
+            style: "color: blue; padding: 4px",
+            title: "source",
+            "data-source": "1",
+            onClick: () => calls.push("source"),
+            ref: () => calls.push("source-ref"),
+          },
+          {
+            class: "target",
+            style: { color: "red" },
+            title: "target",
+            onClick: () => calls.push("target"),
+            ref: () => calls.push("target-ref"),
+          },
+        );
+        if (props.class !== "source on target") {
+          throw new Error("Solid class composition failed: " + props.class);
+        }
+        if (props.title !== "target") throw new Error("Solid prop precedence failed.");
+        props.onClick(new Event("click"));
+        props.ref({});
+        if (calls.join(",") !== "target,source,target-ref,source-ref") {
+          throw new Error("Solid handler or ref composition failed: " + calls.join(","));
+        }
+
+        const skipped = [];
+        const skip = composeProps(
+          { onClick: () => skipped.push("source") },
+          { onClick: (event) => event.preventDefault() },
+          { eventPolicy: "skip-source-on-default-prevented" },
+        );
+        skip.onClick(new Event("click", { cancelable: true }));
+        if (skipped.length !== 0) throw new Error("Solid skip-source policy failed.");
+
+        const html = renderToString(() => ssrElement("button", props, "go", false));
+        // Solid 1.9's server renderer adds a trailing space inside class.
+        if (!/class="source on target ?"/.test(html)) {
+          throw new Error("Solid server rendering has the wrong class: " + html);
+        }
+        for (const expected of ['title="target"', 'data-source="1"', "color:red", "padding:4px"]) {
+          if (!html.includes(expected)) {
+            throw new Error("Solid server rendering is missing " + expected + ": " + html);
+          }
+        }
+      `,
+      "consumer.ts": `
+        import {
+          composeProps,
+          isSolidHandlerKey,
+          mergeSolidClass,
+          mergeSolidStyle,
+        } from "universal-slots/solid";
+        import type {
+          SolidCompositionOptions,
+          SolidEventKey,
+          SolidProps,
+        } from "universal-slots/solid";
+
+        type Expect<Value extends true> = Value;
+        type EventKey = Expect<"onClick" extends SolidEventKey ? true : false>;
+
+        const options: SolidCompositionOptions = {
+          eventPolicy: "skip-source-on-default-prevented",
+          mergeClass: (source, target) => [source, target],
+        };
+        const composed: SolidProps = composeProps({ class: "a" }, { class: "b" }, options);
+        const handler: boolean = isSolidHandlerKey("onClick");
+        const className: unknown = mergeSolidClass("a", { b: true });
+        const style: unknown = mergeSolidStyle("color: red", { padding: "4px" });
+        // @ts-expect-error eventPolicy accepts only the built-in policies.
+        const invalid: SolidCompositionOptions = { eventPolicy: "first" };
+
+        void composed;
+        void handler;
+        void className;
+        void style;
+        void invalid;
+        type _Assertions = [EventKey];
+      `,
+    },
+    { ...pinned, "solid-js": solid1 },
+  );
+  run("node", ["runtime.mjs"], solid1Dir);
+  typecheck(solid1Dir);
+
+  // Svelte consumers: the latest Svelte and the supported minimum, 5.33.5.
+  // The adapter imports nothing from Svelte; each consumer compiles a real
+  // component with its own compiler and renders it with svelte/server.
+  async function verifySvelte(name, svelte) {
+    const directory = await createConsumer(
+      name,
+      { svelte, typescript },
+      {
+        "Target.svelte": `
+<script>
+  import { composeProps } from "universal-slots/svelte";
+
+  const source = {
+    class: ["source", { on: true }],
+    style: "color: blue; padding: 4px",
+    title: "source",
+    "data-source": "1",
+    onclick: () => {},
+  };
+  const own = { class: "target", style: { color: "red" }, title: "target" };
+</script>
+
+<button {...composeProps(source, own)}>go</button>
+`,
+        "runtime.mjs": `
+          import { readFile, writeFile } from "node:fs/promises";
+
+          for (const framework of ["react", "preact", "vue", "solid-js", "lit"]) {
+            let available = false;
+            try {
+              import.meta.resolve(framework);
+              available = true;
+            } catch {
+              // The Svelte adapter must not require another framework.
+            }
+            if (available) {
+              throw new Error(framework + " was unexpectedly installed in the Svelte consumer.");
+            }
+          }
+
+          const { VERSION, compile } = await import("svelte/compiler");
+          if (VERSION !== ${JSON.stringify(svelte)}) {
+            throw new Error("Expected Svelte ${svelte}, found " + VERSION);
+          }
+          const { composeProps } = await import("universal-slots/svelte");
+
+          const calls = [];
+          const sourceAttach = Symbol("@attach");
+          const targetAttach = Symbol("@attach");
+          const props = composeProps(
+            {
+              class: ["source", { on: true }],
+              style: "color: blue; padding: 4px",
+              title: "source",
+              onclick: () => calls.push("source"),
+              onClick: "camel",
+              [sourceAttach]: () => {},
+            },
+            {
+              class: "target",
+              style: { color: "red" },
+              title: "target",
+              onclick: () => calls.push("target"),
+              [targetAttach]: () => {},
+            },
+          );
+          if (props.class !== "source on target") {
+            throw new Error("Svelte class composition failed: " + props.class);
+          }
+          if (props.style !== "color: red; padding: 4px") {
+            throw new Error("Svelte style composition failed: " + props.style);
+          }
+          if (props.title !== "target") throw new Error("Svelte prop precedence failed.");
+          if (props.onClick !== "camel") throw new Error("Svelte kept onClick as a handler.");
+          props.onclick(new Event("click"));
+          if (calls.join(",") !== "target,source") {
+            throw new Error("Svelte handler composition failed: " + calls.join(","));
+          }
+          if (!(sourceAttach in props) || !(targetAttach in props)) {
+            throw new Error("Svelte attachment keys were not kept.");
+          }
+
+          const skipped = [];
+          const skip = composeProps(
+            { onclick: () => skipped.push("source") },
+            { onclick: (event) => event.preventDefault() },
+            { eventPolicy: "skip-source-on-default-prevented" },
+          );
+          skip.onclick(new Event("click", { cancelable: true }));
+          if (skipped.length !== 0) throw new Error("Svelte skip-source policy failed.");
+
+          // Server rendering of a compiled component that spreads the composition.
+          const { js } = compile(await readFile("Target.svelte", "utf8"), {
+            filename: "Target.svelte",
+            generate: "server",
+          });
+          await writeFile("Target.server.js", js.code);
+          const { render } = await import("svelte/server");
+          const { default: Target } = await import("./Target.server.js");
+          const { body } = render(Target);
+          for (const expected of [
+            'class="source on target"',
+            'title="target"',
+            'data-source="1"',
+            "color: red",
+            "padding: 4px",
+          ]) {
+            if (!body.includes(expected)) {
+              throw new Error("Svelte server rendering is missing " + expected + ": " + body);
+            }
+          }
+          if (body.includes("onclick")) {
+            throw new Error("Svelte server rendering wrote a handler: " + body);
+          }
+        `,
+        "consumer.ts": `
+          import {
+            composeProps,
+            isSvelteHandlerKey,
+            mergeSvelteClass,
+            mergeSvelteStyle,
+          } from "universal-slots/svelte";
+          import type {
+            SvelteCompositionOptions,
+            SvelteEventKey,
+            SvelteProps,
+          } from "universal-slots/svelte";
+
+          type Expect<Value extends true> = Value;
+          type Lowercase = Expect<"onclick" extends SvelteEventKey ? true : false>;
+          type CamelCase = Expect<"onClick" extends SvelteEventKey ? false : true>;
+
+          const options: SvelteCompositionOptions = {
+            eventPolicy: "skip-source-on-default-prevented",
+            mergeClass: (source, target) => [source, target],
+          };
+          const attach = Symbol("@attach");
+          const composed: SvelteProps = composeProps(
+            { class: "a", [attach]: () => {} },
+            { class: "b" },
+            options,
+          );
+          const handler: boolean = isSvelteHandlerKey("onclick");
+          const className: unknown = mergeSvelteClass("a", { b: true });
+          const style: unknown = mergeSvelteStyle("color: red", { padding: "4px" });
+          // @ts-expect-error eventPolicy accepts only the built-in policies.
+          const invalid: SvelteCompositionOptions = { eventPolicy: "first" };
+
+          void composed;
+          void handler;
+          void className;
+          void style;
+          void invalid;
+          type _Assertions = [Lowercase, CamelCase];
+        `,
+      },
+      { ...pinned, svelte },
+    );
+    run("node", ["runtime.mjs"], directory);
+    typecheck(directory);
+  }
+  await verifySvelte("svelte", readLockedCatalogVersion("svelte"));
+  await verifySvelte(
+    "svelte-floor",
+    readLockedCatalogVersion("svelte", "svelte-floor"),
+  );
+
+  // Lit consumers: the latest Lit and the supported minimum, 3.0.0. lit@3.0.0
+  // depends on its siblings with caret ranges, so all four Lit packages are
+  // pinned. The directive imports Lit; the controller must not. The latest
+  // consumer also renders the directive with @lit-labs/ssr, which needs
+  // lit ^3.1.2.
+  async function verifyLit(name, catalog, serverRendering) {
+    const lit = {
+      lit: readLockedCatalogVersion("lit", catalog),
+      "lit-html": readLockedCatalogVersion("lit-html", catalog),
+      "lit-element": readLockedCatalogVersion("lit-element", catalog),
+      "@lit/reactive-element": readLockedCatalogVersion(
+        "@lit/reactive-element",
+        catalog,
+      ),
+    };
+    const ssr = serverRendering
+      ? { "@lit-labs/ssr": readLockedCatalogVersion("@lit-labs/ssr") }
+      : {};
+    const directory = await createConsumer(
+      name,
+      { ...lit, ...ssr, typescript },
+      {
+        "runtime.mjs": `
+          import { readFile } from "node:fs/promises";
+          import { fileURLToPath } from "node:url";
+
+          for (const framework of ["react", "preact", "vue", "solid-js", "svelte"]) {
+            let available = false;
+            try {
+              import.meta.resolve(framework);
+              available = true;
+            } catch {
+              // The Lit adapter must not require another framework.
+            }
+            if (available) {
+              throw new Error(framework + " was unexpectedly installed in the Lit consumer.");
+            }
+          }
+
+          const { compose, SlotComposition } = await import("universal-slots/lit");
+          if (typeof compose !== "function" || typeof SlotComposition !== "function") {
+            throw new Error("The Lit adapter's exports are missing.");
+          }
+          if (JSON.stringify(globalThis.litHtmlVersions) !== JSON.stringify([${JSON.stringify(lit["lit-html"])}])) {
+            throw new Error("Expected one lit-html ${lit["lit-html"]}, found " + globalThis.litHtmlVersions);
+          }
+
+          // The controller has no runtime import from Lit, and both modules
+          // reach lib/dom through the package's one copy.
+          const entry = fileURLToPath(import.meta.resolve("universal-slots/lit"));
+          const directory = entry.slice(0, entry.lastIndexOf("/") + 1);
+          const controller = await readFile(directory + "slot-composition.js", "utf8");
+          if (/from\\s+["']lit/.test(controller)) {
+            throw new Error("The Lit controller imports Lit at runtime.");
+          }
+          if (!controller.includes('from "universal-slots/web"')) {
+            throw new Error("The Lit controller does not import universal-slots/web.");
+          }
+          const directive = await readFile(directory + "compose.js", "utf8");
+          if (!directive.includes('from "../dom/index.js"')) {
+            throw new Error("The Lit directive does not import the packaged lib/dom.");
+          }
+
+          if (${JSON.stringify(serverRendering)}) {
+            const { html } = await import("lit");
+            const { render } = await import("@lit-labs/ssr");
+            const { collectResultSync } = await import("@lit-labs/ssr/lib/render-result.js");
+            const markup = collectResultSync(
+              render(html\`<a class="own" \${compose({ class: "src", attrs: { title: "src" } })}>P</a>\`),
+            );
+            // Server rendering is declared unsupported: the markup is the
+            // target's own, and the contributions apply on hydration.
+            if (!markup.includes('class="own"') || markup.includes("src")) {
+              throw new Error("Lit server rendering wrote contributions: " + markup);
+            }
+          }
+        `,
+        "consumer.ts": `
+          import { html, LitElement } from "lit";
+          import { compose, SlotComposition } from "universal-slots/lit";
+          import type {
+            ComposeElementOptions,
+            DomCompositionLayer,
+            SlotCompositionOptions,
+          } from "universal-slots/lit";
+
+          const layer: DomCompositionLayer = {
+            attrs: { role: "button", "aria-pressed": false },
+            class: "btn",
+            style: { paddingInline: "1rem" },
+            on: { click: (event) => void event.clientX },
+          };
+          const options: ComposeElementOptions = {
+            eventPolicy: "skip-source-on-default-prevented",
+          };
+          // @ts-expect-error eventPolicy accepts only the built-in policies.
+          const invalid: ComposeElementOptions = { eventPolicy: "first" };
+
+          class XButton extends LitElement {
+            static override properties = { intent: {} };
+            declare intent: string;
+            readonly composition = new SlotComposition(
+              this,
+              () => ({ class: "btn btn--" + this.intent }),
+              { onInvalidTarget: (error) => void error.message } satisfies SlotCompositionOptions,
+            );
+
+            protected override render() {
+              return html\`<slot></slot>\`;
+            }
+          }
+
+          const target: Element | undefined = new XButton().composition.target;
+          const template = html\`<a href="/p" \${compose(layer, options)}>P</a>\`;
+
+          void target;
+          void template;
+          void invalid;
+        `,
+      },
+      { ...pinned, ...lit, ...ssr },
+    );
+    run("node", ["runtime.mjs"], directory);
+    typecheck(directory);
+  }
+  await verifyLit("lit", "default", true);
+  await verifyLit("lit-floor", "lit-floor", false);
+
   // Web Components consumer: no framework installed. jsdom provides the DOM
   // for a smoke check; real-browser behavior is covered by pnpm test:browser.
   const webPinned = { ...pinned, jsdom };
@@ -727,7 +1435,7 @@ try {
       "runtime.mjs": `
         import { JSDOM } from "jsdom";
 
-        for (const framework of ["react", "preact"]) {
+        for (const framework of ["react", "preact", "vue", "solid-js", "svelte", "lit"]) {
           let available = false;
           try {
             import.meta.resolve(framework);
@@ -825,7 +1533,7 @@ try {
   typecheck(webDir);
 
   console.log(
-    "\nPacked package passed Core-only, React, Preact, and Web runtime/declaration checks.",
+    "\nPacked package passed Core-only, React, Preact, Vue, Solid 1.9 and 2.0, Svelte latest and 5.33.5, Lit latest and 3.0.0, and Web runtime/declaration checks.",
   );
 } finally {
   await Promise.all(
