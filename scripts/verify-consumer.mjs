@@ -220,6 +220,16 @@ try {
         if (solidAvailable) {
           throw new Error("Solid was unexpectedly installed in the Core-only consumer.");
         }
+        let svelteAvailable = false;
+        try {
+          import.meta.resolve("svelte");
+          svelteAvailable = true;
+        } catch {
+          // Svelte is also intentionally absent from this consumer.
+        }
+        if (svelteAvailable) {
+          throw new Error("Svelte was unexpectedly installed in the Core-only consumer.");
+        }
 
         const calls = [];
         const result = mergeCompositionProps(
@@ -1110,6 +1120,173 @@ try {
   run("node", ["runtime.mjs"], solid1Dir);
   typecheck(solid1Dir);
 
+  // Svelte consumers: the latest Svelte and the supported minimum, 5.33.5.
+  // The adapter imports nothing from Svelte; each consumer compiles a real
+  // component with its own compiler and renders it with svelte/server.
+  async function verifySvelte(name, svelte) {
+    const directory = await createConsumer(
+      name,
+      { svelte, typescript },
+      {
+        "Target.svelte": `
+<script>
+  import { composeProps } from "universal-slots/svelte";
+
+  const source = {
+    class: ["source", { on: true }],
+    style: "color: blue; padding: 4px",
+    title: "source",
+    "data-source": "1",
+    onclick: () => {},
+  };
+  const own = { class: "target", style: { color: "red" }, title: "target" };
+</script>
+
+<button {...composeProps(source, own)}>go</button>
+`,
+        "runtime.mjs": `
+          import { readFile, writeFile } from "node:fs/promises";
+
+          for (const framework of ["react", "preact", "vue", "solid-js"]) {
+            let available = false;
+            try {
+              import.meta.resolve(framework);
+              available = true;
+            } catch {
+              // The Svelte adapter must not require another framework.
+            }
+            if (available) {
+              throw new Error(framework + " was unexpectedly installed in the Svelte consumer.");
+            }
+          }
+
+          const { VERSION, compile } = await import("svelte/compiler");
+          if (VERSION !== ${JSON.stringify(svelte)}) {
+            throw new Error("Expected Svelte ${svelte}, found " + VERSION);
+          }
+          const { composeProps } = await import("universal-slots/svelte");
+
+          const calls = [];
+          const sourceAttach = Symbol("@attach");
+          const targetAttach = Symbol("@attach");
+          const props = composeProps(
+            {
+              class: ["source", { on: true }],
+              style: "color: blue; padding: 4px",
+              title: "source",
+              onclick: () => calls.push("source"),
+              onClick: "camel",
+              [sourceAttach]: () => {},
+            },
+            {
+              class: "target",
+              style: { color: "red" },
+              title: "target",
+              onclick: () => calls.push("target"),
+              [targetAttach]: () => {},
+            },
+          );
+          if (props.class !== "source on target") {
+            throw new Error("Svelte class composition failed: " + props.class);
+          }
+          if (props.style !== "color: red; padding: 4px") {
+            throw new Error("Svelte style composition failed: " + props.style);
+          }
+          if (props.title !== "target") throw new Error("Svelte prop precedence failed.");
+          if (props.onClick !== "camel") throw new Error("Svelte kept onClick as a handler.");
+          props.onclick(new Event("click"));
+          if (calls.join(",") !== "target,source") {
+            throw new Error("Svelte handler composition failed: " + calls.join(","));
+          }
+          if (!(sourceAttach in props) || !(targetAttach in props)) {
+            throw new Error("Svelte attachment keys were not kept.");
+          }
+
+          const skipped = [];
+          const skip = composeProps(
+            { onclick: () => skipped.push("source") },
+            { onclick: (event) => event.preventDefault() },
+            { eventPolicy: "skip-source-on-default-prevented" },
+          );
+          skip.onclick(new Event("click", { cancelable: true }));
+          if (skipped.length !== 0) throw new Error("Svelte skip-source policy failed.");
+
+          // Server rendering of a compiled component that spreads the composition.
+          const { js } = compile(await readFile("Target.svelte", "utf8"), {
+            filename: "Target.svelte",
+            generate: "server",
+          });
+          await writeFile("Target.server.js", js.code);
+          const { render } = await import("svelte/server");
+          const { default: Target } = await import("./Target.server.js");
+          const { body } = render(Target);
+          for (const expected of [
+            'class="source on target"',
+            'title="target"',
+            'data-source="1"',
+            "color: red",
+            "padding: 4px",
+          ]) {
+            if (!body.includes(expected)) {
+              throw new Error("Svelte server rendering is missing " + expected + ": " + body);
+            }
+          }
+          if (body.includes("onclick")) {
+            throw new Error("Svelte server rendering wrote a handler: " + body);
+          }
+        `,
+        "consumer.ts": `
+          import {
+            composeProps,
+            isSvelteHandlerKey,
+            mergeSvelteClass,
+            mergeSvelteStyle,
+          } from "universal-slots/svelte";
+          import type {
+            SvelteCompositionOptions,
+            SvelteEventKey,
+            SvelteProps,
+          } from "universal-slots/svelte";
+
+          type Expect<Value extends true> = Value;
+          type Lowercase = Expect<"onclick" extends SvelteEventKey ? true : false>;
+          type CamelCase = Expect<"onClick" extends SvelteEventKey ? false : true>;
+
+          const options: SvelteCompositionOptions = {
+            eventPolicy: "skip-source-on-default-prevented",
+            mergeClass: (source, target) => [source, target],
+          };
+          const attach = Symbol("@attach");
+          const composed: SvelteProps = composeProps(
+            { class: "a", [attach]: () => {} },
+            { class: "b" },
+            options,
+          );
+          const handler: boolean = isSvelteHandlerKey("onclick");
+          const className: unknown = mergeSvelteClass("a", { b: true });
+          const style: unknown = mergeSvelteStyle("color: red", { padding: "4px" });
+          // @ts-expect-error eventPolicy accepts only the built-in policies.
+          const invalid: SvelteCompositionOptions = { eventPolicy: "first" };
+
+          void composed;
+          void handler;
+          void className;
+          void style;
+          void invalid;
+          type _Assertions = [Lowercase, CamelCase];
+        `,
+      },
+      { ...pinned, svelte },
+    );
+    run("node", ["runtime.mjs"], directory);
+    typecheck(directory);
+  }
+  await verifySvelte("svelte", readLockedCatalogVersion("svelte"));
+  await verifySvelte(
+    "svelte-floor",
+    readLockedCatalogVersion("svelte", "svelte-floor"),
+  );
+
   // Web Components consumer: no framework installed. jsdom provides the DOM
   // for a smoke check; real-browser behavior is covered by pnpm test:browser.
   const webPinned = { ...pinned, jsdom };
@@ -1120,7 +1297,7 @@ try {
       "runtime.mjs": `
         import { JSDOM } from "jsdom";
 
-        for (const framework of ["react", "preact", "vue", "solid-js"]) {
+        for (const framework of ["react", "preact", "vue", "solid-js", "svelte"]) {
           let available = false;
           try {
             import.meta.resolve(framework);
@@ -1218,7 +1395,7 @@ try {
   typecheck(webDir);
 
   console.log(
-    "\nPacked package passed Core-only, React, Preact, Vue, Solid 1.9 and 2.0, and Web runtime/declaration checks.",
+    "\nPacked package passed Core-only, React, Preact, Vue, Solid 1.9 and 2.0, Svelte latest and 5.33.5, and Web runtime/declaration checks.",
   );
 } finally {
   await Promise.all(

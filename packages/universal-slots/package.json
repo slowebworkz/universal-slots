@@ -2,7 +2,7 @@
   "name": "universal-slots",
   "version": "0.3.0",
   "type": "module",
-  "description": "Framework-neutral composition policies with React, Preact, Vue, Solid, and native Web Components adapters.",
+  "description": "Framework-neutral composition policies with React, Preact, Vue, Solid, Svelte, and native Web Components adapters.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -19,6 +19,7 @@
     "docs/design/preact-slot-semantics.md",
     "docs/design/vue-slot-semantics.md",
     "docs/design/solid-slot-semantics.md",
+    "docs/design/svelte-slot-semantics.md",
     "docs/design/web-components-slot-semantics.md"
   ],
   "exports": {
@@ -42,6 +43,10 @@
       "types": "./dist/solid/index.d.ts",
       "import": "./dist/solid/index.js"
     },
+    "./svelte": {
+      "types": "./dist/svelte/index.d.ts",
+      "import": "./dist/svelte/index.js"
+    },
     "./web": {
       "types": "./dist/web/index.d.ts",
       "import": "./dist/web/index.js"
@@ -56,7 +61,8 @@
     "@types/react": "^18.0.0 || ^19.0.0",
     "preact": "^11.0.0",
     "vue": "^3.5.0",
-    "solid-js": ">=1.9.0 <3"
+    "solid-js": ">=1.9.0 <3",
+    "svelte": ">=5.33.5 <6"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -72,6 +78,9 @@
       "optional": true
     },
     "solid-js": {
+      "optional": true
+    },
+    "svelte": {
       "optional": true
     }
   },
@@ -90,6 +99,7 @@
     "preact",
     "vue",
     "solid",
+    "svelte",
     "web-components",
     "custom-elements"
   ],

@@ -26,6 +26,14 @@ are added when a version is prepared; do not publish a version with only an
   `[handler, data]` pairs included) run target first, both refs are called,
   and server-rendered output hydrates without mismatches. Solid is an optional
   peer dependency. See the Solid Slot semantics.
+- Add the experimental `universal-slots/svelte` subpath for Svelte 5.33.5 and
+  later 5.x, in runes mode. `composeProps` composes a wrapper's contributions
+  with the target's own props into one props object for the target to spread,
+  so precedence no longer depends on the order of the spread. The target's own
+  props win, `class` and `style` accept every Svelte form and render as
+  strings, lowercase handlers run target first, both sides' attachments are
+  kept, and server-rendered output hydrates without warnings. Svelte is an
+  optional peer dependency. See the Svelte Slot semantics.
 
 ### Changed
 

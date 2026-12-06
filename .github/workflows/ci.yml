@@ -40,7 +40,8 @@ jobs:
       - run: pnpm verify:package
 
   # Real-browser composition experiments (research/web-components, research/vue,
-  # research/solid, research/solid-v1).
+  # research/solid, research/solid-v1, research/svelte, research/svelte-floor)
+  # and the adapters that keep their own browser configs (Solid, Svelte).
   # Separate from `ci` so the jsdom-based suite stays fast.
   browser-research:
     runs-on: ubuntu-latest
