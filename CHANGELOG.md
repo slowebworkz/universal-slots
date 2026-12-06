@@ -11,6 +11,20 @@ are added when a version is prepared; do not publish a version with only an
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [0.4.0] - 2026-12-06
+
+### Added
+
 - Add the experimental `universal-slots/vue` subpath for Vue 3.5 and later 3.x
   releases. `Slot` composes its attributes and listeners onto the single
   element or component in its default slot, and `composeVNode` composes onto a
@@ -34,7 +48,6 @@ are added when a version is prepared; do not publish a version with only an
   strings, lowercase handlers run target first, both sides' attachments are
   kept, and server-rendered output hydrates without warnings. Svelte is an
   optional peer dependency. See the Svelte Slot semantics.
-
 - Add the experimental `universal-slots/lit` subpath for Lit 3.0.0 and later
   3.x releases. `compose(layer, options?)` is an element directive that
   composes onto the element it is written on and follows Lit's template as it
@@ -56,17 +69,11 @@ are added when a version is prepared; do not publish a version with only an
   update removed and rewrote all contributions and re-registered every
   listener after the target's, so listener order could change on an update.
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 
 - `composeElement` (`universal-slots/web`) no longer treats an owner writing
   back the identical value of a contributed attribute as a claim, so the
   attribute is removed on `dispose()` as it is for inline style.
-
-### Security
 
 ## [0.3.0] - 2026-12-04
 
