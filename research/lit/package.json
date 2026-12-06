@@ -1,0 +1,31 @@
+{
+  "name": "@universal-slots/lit-research",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser experiments for Lit composition feasibility. Not published.",
+  "license": "MIT",
+  "scripts": {
+    "lint": "eslint src",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@universal-slots/core": "workspace:*",
+    "@universal-slots/dom": "workspace:*",
+    "@universal-slots/web-components": "workspace:*"
+  },
+  "devDependencies": {
+    "@lit-labs/ssr": "4.1.0",
+    "@lit-labs/ssr-client": "1.1.8",
+    "@lit/reactive-element": "2.1.2",
+    "@vitest/browser-playwright": "5.1.0",
+    "lit": "3.3.3",
+    "lit-element": "4.2.2",
+    "lit-html": "3.3.3",
+    "playwright": "^1.65.2",
+    "remeda": "catalog:",
+    "vite": "7.3.7",
+    "vitest": "5.1.0"
+  }
+}
