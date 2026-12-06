@@ -1,12 +1,12 @@
 # Lit Composition: Feasibility Results
 
-Status: investigation results for [Lit Composition Feasibility](./lit-composition-feasibility.md), following the [desk research](./lit-feasibility-desk-research.md). The contract is unchanged.
+Status: investigation results for [Lit Composition Feasibility](./lit-composition-feasibility.md), following the [desk research](./lit-feasibility-desk-research.md). The recommendation has since been implemented as the experimental `universal-slots/lit` adapter: see [Lit Slot Semantics](./lit-slot-semantics.md). The contract is unchanged.
 
 **Recommendation: proceed with documented limitations, with a thin `universal-slots/lit` subpath over the existing DOM layer: an element directive for targets in a template, and a reactive controller for `asChild` hosts (candidate 5), for Lit 3.0.0 and later 3.x.** Lit's bindings already behave as the contract's host-state targets require: the target's own bindings win, and the element is kept, with its focus, through every update, swap, move and hydration tested. `universal-slots/web` alone can do all of it (candidate 1), but only with lifecycle wiring that every consumer would repeat and that is easy to get wrong: composing from `connectedCallback` throws, and disposing from `disconnectedCallback` loses the composition when a host moves. The directive and the controller remove that wiring and follow Lit's own lifecycle. Record composition through a spread directive (candidate 4) is rejected.
 
 Two behaviors must change before an implementation: a re-render with an unchanged layer must write nothing, and handler order must not depend on where the directive is written or how many times the template has rendered. Both come from `lib/dom` re-applying a layer from scratch on every `update`, which an implementation can fix without changing the contract.
 
-> **Update:** `lib/dom` now writes only what changed on `update`, so an unchanged layer writes nothing and keeps its listeners registered. Experiments 03 and 04 now assert that. Handler order still depends on where the directive is written, which the adapter has to settle (acceptance criterion 3). The findings below are as recorded before the fix.
+> **Update:** `lib/dom` now writes only what changed on `update`, so an unchanged layer writes nothing and keeps its listeners registered. Experiments 03 and 04 now assert that. The adapter's directive settles handler order (acceptance criterion 3) by moving its listeners after the template's own once, a microtask after composing a new element. The findings below are as recorded before the fix.
 
 ## Setup
 

@@ -35,6 +35,18 @@ are added when a version is prepared; do not publish a version with only an
   kept, and server-rendered output hydrates without warnings. Svelte is an
   optional peer dependency. See the Svelte Slot semantics.
 
+- Add the experimental `universal-slots/lit` subpath for Lit 3.0.0 and later
+  3.x releases. `compose(layer, options?)` is an element directive that
+  composes onto the element it is written on and follows Lit's template as it
+  updates, swaps, caches and repeats elements. `SlotComposition` is a reactive
+  controller that composes a host's layer onto the element it projects, from
+  the host's first render, and survives moves. Both build on
+  `universal-slots/web`: the target's own bindings win, its `@event` handlers
+  run first wherever the directive is written, and a re-render with an equal
+  layer writes nothing. Server-rendered markup has no contributions; they
+  apply on hydration. Lit is an optional peer dependency. See the Lit Slot
+  semantics.
+
 ### Changed
 
 - `CompositionHandle.update` (`universal-slots/web`) writes only what changed.

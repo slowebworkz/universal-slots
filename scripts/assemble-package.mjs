@@ -23,6 +23,7 @@ const workspaces = [
   { name: "svelte", source: join(rootDir, "implementations/svelte/dist") },
   { name: "dom", source: join(rootDir, "lib/dom/dist") },
   { name: "web", source: join(rootDir, "implementations/web-components/dist") },
+  { name: "lit", source: join(rootDir, "implementations/lit/dist") },
 ];
 
 // Private workspaces have no export-map entry. Public code reaches them
@@ -74,15 +75,17 @@ for (const workspace of [
   "svelte",
   "dom",
   "web",
+  "lit",
 ]) {
   const files = await listFiles(join(distDir, workspace));
   for (const path of files) {
     if (!/\.(?:js|mjs|cjs|d\.ts)$/.test(path)) continue;
     const source = await readFile(path, "utf8");
-    let output = source.replaceAll(
-      "@universal-slots/core",
-      "universal-slots/core",
-    );
+    // Web is public too: the Lit adapter reaches it through `universal-slots/web`,
+    // so both share one lib/dom instance.
+    let output = source
+      .replaceAll("@universal-slots/core", "universal-slots/core")
+      .replaceAll("@universal-slots/web-components", "universal-slots/web");
     for (const [specifier, entry] of Object.entries(privateWorkspaces)) {
       const relativeEntry = relative(dirname(path), entry)
         .split("\\")
@@ -120,6 +123,7 @@ for (const path of emittedFiles) {
     source.includes("@universal-slots/vue") ||
     source.includes("@universal-slots/solid") ||
     source.includes("@universal-slots/svelte") ||
+    source.includes("@universal-slots/lit") ||
     /(?:workspace:|catalog:|link:|file:)/.test(source)
   ) {
     throw new Error(
@@ -129,5 +133,5 @@ for (const path of emittedFiles) {
 }
 
 console.log(
-  "\nAssembled public package outputs in packages/universal-slots/dist (core, react, preact, vue, solid, svelte, web, and private adapter-utils and dom).",
+  "\nAssembled public package outputs in packages/universal-slots/dist (core, react, preact, vue, solid, svelte, web, lit, and private adapter-utils and dom).",
 );

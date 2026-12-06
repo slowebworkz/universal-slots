@@ -230,6 +230,16 @@ try {
         if (svelteAvailable) {
           throw new Error("Svelte was unexpectedly installed in the Core-only consumer.");
         }
+        let litAvailable = false;
+        try {
+          import.meta.resolve("lit");
+          litAvailable = true;
+        } catch {
+          // Lit is also intentionally absent from this consumer.
+        }
+        if (litAvailable) {
+          throw new Error("Lit was unexpectedly installed in the Core-only consumer.");
+        }
 
         const calls = [];
         const result = mergeCompositionProps(
@@ -1147,7 +1157,7 @@ try {
         "runtime.mjs": `
           import { readFile, writeFile } from "node:fs/promises";
 
-          for (const framework of ["react", "preact", "vue", "solid-js"]) {
+          for (const framework of ["react", "preact", "vue", "solid-js", "lit"]) {
             let available = false;
             try {
               import.meta.resolve(framework);
@@ -1287,6 +1297,134 @@ try {
     readLockedCatalogVersion("svelte", "svelte-floor"),
   );
 
+  // Lit consumers: the latest Lit and the supported minimum, 3.0.0. lit@3.0.0
+  // depends on its siblings with caret ranges, so all four Lit packages are
+  // pinned. The directive imports Lit; the controller must not. The latest
+  // consumer also renders the directive with @lit-labs/ssr, which needs
+  // lit ^3.1.2.
+  async function verifyLit(name, catalog, serverRendering) {
+    const lit = {
+      lit: readLockedCatalogVersion("lit", catalog),
+      "lit-html": readLockedCatalogVersion("lit-html", catalog),
+      "lit-element": readLockedCatalogVersion("lit-element", catalog),
+      "@lit/reactive-element": readLockedCatalogVersion(
+        "@lit/reactive-element",
+        catalog,
+      ),
+    };
+    const ssr = serverRendering
+      ? { "@lit-labs/ssr": readLockedCatalogVersion("@lit-labs/ssr") }
+      : {};
+    const directory = await createConsumer(
+      name,
+      { ...lit, ...ssr, typescript },
+      {
+        "runtime.mjs": `
+          import { readFile } from "node:fs/promises";
+          import { fileURLToPath } from "node:url";
+
+          for (const framework of ["react", "preact", "vue", "solid-js", "svelte"]) {
+            let available = false;
+            try {
+              import.meta.resolve(framework);
+              available = true;
+            } catch {
+              // The Lit adapter must not require another framework.
+            }
+            if (available) {
+              throw new Error(framework + " was unexpectedly installed in the Lit consumer.");
+            }
+          }
+
+          const { compose, SlotComposition } = await import("universal-slots/lit");
+          if (typeof compose !== "function" || typeof SlotComposition !== "function") {
+            throw new Error("The Lit adapter's exports are missing.");
+          }
+          if (JSON.stringify(globalThis.litHtmlVersions) !== JSON.stringify([${JSON.stringify(lit["lit-html"])}])) {
+            throw new Error("Expected one lit-html ${lit["lit-html"]}, found " + globalThis.litHtmlVersions);
+          }
+
+          // The controller has no runtime import from Lit, and both modules
+          // reach lib/dom through the package's one copy.
+          const entry = fileURLToPath(import.meta.resolve("universal-slots/lit"));
+          const directory = entry.slice(0, entry.lastIndexOf("/") + 1);
+          const controller = await readFile(directory + "slot-composition.js", "utf8");
+          if (/from\\s+["']lit/.test(controller)) {
+            throw new Error("The Lit controller imports Lit at runtime.");
+          }
+          if (!controller.includes('from "universal-slots/web"')) {
+            throw new Error("The Lit controller does not import universal-slots/web.");
+          }
+          const directive = await readFile(directory + "compose.js", "utf8");
+          if (!directive.includes('from "../dom/index.js"')) {
+            throw new Error("The Lit directive does not import the packaged lib/dom.");
+          }
+
+          if (${JSON.stringify(serverRendering)}) {
+            const { html } = await import("lit");
+            const { render } = await import("@lit-labs/ssr");
+            const { collectResultSync } = await import("@lit-labs/ssr/lib/render-result.js");
+            const markup = collectResultSync(
+              render(html\`<a class="own" \${compose({ class: "src", attrs: { title: "src" } })}>P</a>\`),
+            );
+            // Server rendering is declared unsupported: the markup is the
+            // target's own, and the contributions apply on hydration.
+            if (!markup.includes('class="own"') || markup.includes("src")) {
+              throw new Error("Lit server rendering wrote contributions: " + markup);
+            }
+          }
+        `,
+        "consumer.ts": `
+          import { html, LitElement } from "lit";
+          import { compose, SlotComposition } from "universal-slots/lit";
+          import type {
+            ComposeElementOptions,
+            DomCompositionLayer,
+            SlotCompositionOptions,
+          } from "universal-slots/lit";
+
+          const layer: DomCompositionLayer = {
+            attrs: { role: "button", "aria-pressed": false },
+            class: "btn",
+            style: { paddingInline: "1rem" },
+            on: { click: (event) => void event.clientX },
+          };
+          const options: ComposeElementOptions = {
+            eventPolicy: "skip-source-on-default-prevented",
+          };
+          // @ts-expect-error eventPolicy accepts only the built-in policies.
+          const invalid: ComposeElementOptions = { eventPolicy: "first" };
+
+          class XButton extends LitElement {
+            static override properties = { intent: {} };
+            declare intent: string;
+            readonly composition = new SlotComposition(
+              this,
+              () => ({ class: "btn btn--" + this.intent }),
+              { onInvalidTarget: (error) => void error.message } satisfies SlotCompositionOptions,
+            );
+
+            protected override render() {
+              return html\`<slot></slot>\`;
+            }
+          }
+
+          const target: Element | undefined = new XButton().composition.target;
+          const template = html\`<a href="/p" \${compose(layer, options)}>P</a>\`;
+
+          void target;
+          void template;
+          void invalid;
+        `,
+      },
+      { ...pinned, ...lit, ...ssr },
+    );
+    run("node", ["runtime.mjs"], directory);
+    typecheck(directory);
+  }
+  await verifyLit("lit", "default", true);
+  await verifyLit("lit-floor", "lit-floor", false);
+
   // Web Components consumer: no framework installed. jsdom provides the DOM
   // for a smoke check; real-browser behavior is covered by pnpm test:browser.
   const webPinned = { ...pinned, jsdom };
@@ -1297,7 +1435,7 @@ try {
       "runtime.mjs": `
         import { JSDOM } from "jsdom";
 
-        for (const framework of ["react", "preact", "vue", "solid-js", "svelte"]) {
+        for (const framework of ["react", "preact", "vue", "solid-js", "svelte", "lit"]) {
           let available = false;
           try {
             import.meta.resolve(framework);
@@ -1395,7 +1533,7 @@ try {
   typecheck(webDir);
 
   console.log(
-    "\nPacked package passed Core-only, React, Preact, Vue, Solid 1.9 and 2.0, Svelte latest and 5.33.5, and Web runtime/declaration checks.",
+    "\nPacked package passed Core-only, React, Preact, Vue, Solid 1.9 and 2.0, Svelte latest and 5.33.5, Lit latest and 3.0.0, and Web runtime/declaration checks.",
   );
 } finally {
   await Promise.all(

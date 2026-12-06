@@ -4,7 +4,7 @@ Universal slot composition technology for modern UI frameworks.
 
 UniversalSlots defines framework-neutral composition policies and provides framework adapters that implement them without pretending that every framework has identical slot or projection semantics.
 
-> **Status:** Initial experimental release. Public APIs and behavior are not yet stable; the React adapter supports React 18 and 19, the Preact adapter targets Preact 11, the Vue adapter targets Vue 3.5, the Solid adapter targets Solid 1.9 and 2.0, the Svelte adapter targets Svelte 5.33.5 and later 5.x, and the Web Components adapter is experimental.
+> **Status:** Initial experimental release. Public APIs and behavior are not yet stable; the React adapter supports React 18 and 19, the Preact adapter targets Preact 11, the Vue adapter targets Vue 3.5, the Solid adapter targets Solid 1.9 and 2.0, the Svelte adapter targets Svelte 5.33.5 and later 5.x, the Lit adapter targets Lit 3.0.0 and later 3.x, and the Web Components adapter is experimental.
 
 ## Installation
 
@@ -217,6 +217,46 @@ writes later are respected and never overwritten. Lifetime is explicit through
 [Web Components composition semantics](./docs/design/web-components-slot-semantics.md)
 for precedence, nesting, Shadow DOM styling, and the declared capability limits.
 
+## Lit adapter
+
+The experimental Lit adapter supports Lit 3.0.0 and later 3.x releases. It is
+built on the Web Components adapter, with Lit's lifecycle wired in. Install
+Lit alongside the package and import the dedicated subpath:
+
+```sh
+pnpm add lit universal-slots
+```
+
+`compose(layer)` is an element directive for an element in a template, and
+`SlotComposition` is a reactive controller for an `asChild` host:
+
+```ts
+import { html, LitElement } from "lit";
+import { compose, SlotComposition } from "universal-slots/lit";
+
+html`<a
+  href="/home"
+  @click=${track}
+  ${compose({ class: "btn", on: { click: onPress } })}
+  >Home</a
+>`;
+
+class XButton extends LitElement {
+  #composition = new SlotComposition(this, () => ({ class: "btn" }));
+  render() {
+    return html`<slot></slot>`;
+  }
+}
+```
+
+The target's own bindings win, its `@event` handlers run first wherever the
+directive is written, and a re-render with an equal layer writes nothing.
+The directive follows Lit's template as it swaps, caches and repeats elements,
+and the controller composes after the host's first render and survives moves.
+Server-rendered markup has no contributions; they apply on hydration. See the
+[Lit Slot semantics](./docs/design/lit-slot-semantics.md) for the full
+behavior and declared limits.
+
 ## Goals
 
 - Define portable polymorphic composition semantics.
@@ -329,13 +369,13 @@ for the composition contract. Run `pnpm run pack` to create a local tarball.
   `packages/universal-slots`.
 - `lib/*` holds shared private infrastructure: Core, adapter utilities, the
   DOM composition primitive, and the conformance suite.
-- `implementations/*` holds the private React, Preact, Vue, Solid, Svelte, and
-  Web Components implementations.
+- `implementations/*` holds the private React, Preact, Vue, Solid, Svelte, Web
+  Components, and Lit implementations.
 - `packages/*` holds publishable distribution artifacts only. The single
   package there is assembled from the built `lib/` and `implementations/`
   outputs; it contains no duplicated source.
 - `apps/*` is intentionally omitted until an actual application is needed.
 
-Core, React, Preact, Vue, Solid, Svelte, and Web Components are private implementation workspaces. Their build
+Core, React, Preact, Vue, Solid, Svelte, Web Components, and Lit are private implementation workspaces. Their build
 outputs are assembled into the single public package, and workspace-only
 references are rewritten during assembly.

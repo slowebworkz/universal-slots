@@ -209,6 +209,15 @@ catalogs:
     '@eslint/js':
       specifier: ^10.0.1
       version: 10.0.1
+    '@lit-labs/ssr':
+      specifier: ^4.1.0
+      version: 4.1.0
+    '@lit-labs/ssr-client':
+      specifier: ^1.1.8
+      version: 1.1.8
+    '@lit/reactive-element':
+      specifier: ^2.1.2
+      version: 2.1.2
     '@solidjs/web':
       specifier: ^2.0.4
       version: 2.0.4
@@ -227,6 +236,15 @@ catalogs:
     jsdom:
       specifier: ^31.0.0
       version: 31.0.0
+    lit:
+      specifier: ^3.3.3
+      version: 3.3.3
+    lit-element:
+      specifier: ^4.2.2
+      version: 4.2.2
+    lit-html:
+      specifier: ^3.3.3
+      version: 3.3.3
     preact:
       specifier: ^11.2.0
       version: 11.2.0
@@ -260,6 +278,19 @@ catalogs:
     vue:
       specifier: ^3.5.0
       version: 3.5.47
+  lit-floor:
+    '@lit/reactive-element':
+      specifier: 2.0.0
+      version: 2.0.0
+    lit:
+      specifier: 3.0.0
+      version: 3.0.0
+    lit-element:
+      specifier: 4.0.0
+      version: 4.0.0
+    lit-html:
+      specifier: 3.0.0
+      version: 3.0.0
   solid1:
     solid-js:
       specifier: ^1.9.20
@@ -321,6 +352,83 @@ importers:
       vue:
         specifier: 'catalog:'
         version: 3.5.47(typescript@6.0.3)
+
+  implementations/lit:
+    dependencies:
+      '@universal-slots/dom':
+        specifier: workspace:*
+        version: link:../../lib/dom
+      '@universal-slots/web-components':
+        specifier: workspace:*
+        version: link:../web-components
+    devDependencies:
+      '@lit-labs/ssr':
+        specifier: 'catalog:'
+        version: 4.1.0
+      '@lit-labs/ssr-client':
+        specifier: 'catalog:'
+        version: 1.1.8
+      '@lit/reactive-element':
+        specifier: 'catalog:'
+        version: 2.1.2
+      '@vitest/browser-playwright':
+        specifier: 5.1.0
+        version: 5.1.0(playwright@1.65.2)(vite@7.3.7(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))(vitest@5.1.0)
+      lit:
+        specifier: 'catalog:'
+        version: 3.3.3
+      lit-element:
+        specifier: 'catalog:'
+        version: 4.2.2
+      lit-html:
+        specifier: 'catalog:'
+        version: 3.3.3
+      playwright:
+        specifier: ^1.65.2
+        version: 1.65.2
+      vite:
+        specifier: 7.3.7
+        version: 7.3.7(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)
+      vitest:
+        specifier: 5.1.0
+        version: 5.1.0(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(jsdom@31.0.0)(vite@7.3.7(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
+
+  implementations/lit-floor-tests:
+    dependencies:
+      '@universal-slots/core':
+        specifier: workspace:*
+        version: link:../../lib/core
+      '@universal-slots/dom':
+        specifier: workspace:*
+        version: link:../../lib/dom
+      '@universal-slots/web-components':
+        specifier: workspace:*
+        version: link:../web-components
+    devDependencies:
+      '@lit/reactive-element':
+        specifier: catalog:lit-floor
+        version: 2.0.0
+      '@vitest/browser-playwright':
+        specifier: 5.1.0
+        version: 5.1.0(playwright@1.65.2)(vite@7.3.7(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))(vitest@5.1.0)
+      lit:
+        specifier: catalog:lit-floor
+        version: 3.0.0
+      lit-element:
+        specifier: catalog:lit-floor
+        version: 4.0.0
+      lit-html:
+        specifier: catalog:lit-floor
+        version: 3.0.0
+      playwright:
+        specifier: ^1.65.2
+        version: 1.65.2
+      vite:
+        specifier: 7.3.7
+        version: 7.3.7(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)
+      vitest:
+        specifier: 5.1.0
+        version: 5.1.0(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(jsdom@31.0.0)(vite@7.3.7(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
 
   implementations/preact:
     dependencies:
@@ -547,6 +655,9 @@ importers:
       '@types/react':
         specifier: ^18.0.0 || ^19.0.0
         version: 19.3.0
+      lit:
+        specifier: ^3.0.0
+        version: 3.3.3
       preact:
         specifier: ^11.0.0
         version: 11.2.0

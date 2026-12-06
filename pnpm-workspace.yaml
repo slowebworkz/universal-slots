@@ -17,6 +17,13 @@ catalog:
   "@types/react-dom": ^19.0.0
   eslint: ^10.16.0
   jsdom: ^31.0.0
+  # Lit: all four packages, so tests and package checks resolve one copy each.
+  lit: ^3.3.3
+  lit-element: ^4.2.2
+  lit-html: ^3.3.3
+  "@lit/reactive-element": ^2.1.2
+  "@lit-labs/ssr": ^4.1.0
+  "@lit-labs/ssr-client": ^1.1.8
   preact: ^11.2.0
   react: ^19.0.0
   react-dom: ^19.0.0
@@ -43,6 +50,13 @@ catalogs:
   # Svelte 5.33.5, the Svelte adapter's minimum, for its floor tests and package check.
   svelte-floor:
     svelte: 5.33.5
+  # Lit 3.0.0, the Lit adapter's minimum. lit@3.0.0 depends on its siblings with
+  # caret ranges, so all four are pinned for its floor tests and package check.
+  lit-floor:
+    lit: 3.0.0
+    lit-element: 4.0.0
+    lit-html: 3.0.0
+    "@lit/reactive-element": 2.0.0
 minimumReleaseAgeExclude:
   - "@turbo/darwin-64@2.11.11"
   - "@turbo/darwin-arm64@2.11.11"
