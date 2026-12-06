@@ -1,6 +1,6 @@
 # Solid Composition: Feasibility Results
 
-Status: investigation results for [Solid Composition Feasibility](./solid-composition-feasibility.md), following the [desk research](./solid-feasibility-desk-research.md). No adapter has been implemented yet.
+Status: investigation results for [Solid Composition Feasibility](./solid-composition-feasibility.md), following the [desk research](./solid-feasibility-desk-research.md). The recommendation has since been implemented as the experimental `universal-slots/solid` adapter: see [Solid Slot Semantics](./solid-slot-semantics.md). The contract is unchanged.
 
 **Recommendation: proceed with documented limitations, using prop composition, for Solid 1.9 and 2.0 from one implementation.** A function that composes the wrapper's props and the target's own props into one object of getters, which the target spreads, applies Core's policies whatever the order of the consumer's spread. The element is updated in place and never replaced, both refs are kept, nesting composes deterministically, and the server renders the same markup that the browser then hydrates. The prototype imports nothing from Solid, and with refs composed as one function it passes the shared cases on both versions. The remaining differences are Solid's own, and each can be declared.
 

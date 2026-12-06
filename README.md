@@ -4,7 +4,7 @@ Universal slot composition technology for modern UI frameworks.
 
 UniversalSlots defines framework-neutral composition policies and provides framework adapters that implement them without pretending that every framework has identical slot or projection semantics.
 
-> **Status:** Initial experimental release. Public APIs and behavior are not yet stable; the React adapter supports React 18 and 19, the Preact adapter targets Preact 11, the Vue adapter targets Vue 3.5, and the Web Components adapter is experimental.
+> **Status:** Initial experimental release. Public APIs and behavior are not yet stable; the React adapter supports React 18 and 19, the Preact adapter targets Preact 11, the Vue adapter targets Vue 3.5, the Solid adapter targets Solid 1.9 and 2.0, and the Web Components adapter is experimental.
 
 ## Installation
 
@@ -113,6 +113,39 @@ instance; use `composeVNode` to set one on the target. See the
 [Vue Slot semantics](./docs/design/vue-slot-semantics.md) for the full behavior
 and declared limits.
 
+## Solid adapter
+
+The experimental Solid adapter supports Solid 1.9 and 2.0 from one build.
+Install Solid alongside the package and import the dedicated subpath:
+
+```sh
+pnpm add solid-js universal-slots
+```
+
+Solid has no child description to clone, so there is no `Slot` component. A
+wrapper hands its contributions to the child, usually through a render prop,
+and the child spreads `composeProps` of those contributions and its own props:
+
+```tsx
+import { composeProps } from "universal-slots/solid";
+
+<Button asChild>
+  {(props) => {
+    const own = composeProps(props, { href: "/home", class: "link" });
+    return <a {...own}>Home</a>;
+  }}
+</Button>;
+```
+
+Precedence then follows the composition policies, not the order of the
+spread: the target's own props win, `class` and `style` accept every form
+Solid does, handlers run target first, and both refs are called. Every key
+stays reactive, so a changed contribution updates the element in place, and
+server-rendered output hydrates without mismatches. Compose once in the
+component body rather than inside the spread. See the
+[Solid Slot semantics](./docs/design/solid-slot-semantics.md) for the full
+behavior and declared limits.
+
 ## Web Components adapter
 
 The experimental Web Components adapter has no framework dependency. It
@@ -189,7 +222,7 @@ owned by the target that remains responsible for rendering. Ordinary target
 values take precedence, class strings are concatenated, style objects are
 shallowly merged with target values taking precedence, and recognized event
 handlers are composed target-first then source by default. The React,
-Preact and Vue adapters also offer an opt-in `eventPolicy` that skips the source
+Preact, Vue and Solid adapters also offer an opt-in `eventPolicy` that skips the source
 handler when the target prevents default; a custom `mergeEvent` takes precedence.
 
 ```ts
@@ -262,13 +295,13 @@ for the composition contract. Run `pnpm run pack` to create a local tarball.
   `packages/universal-slots`.
 - `lib/*` holds shared private infrastructure: Core, adapter utilities, the
   DOM composition primitive, and the conformance suite.
-- `implementations/*` holds the private React, Preact, Vue, and Web Components
-  implementations.
+- `implementations/*` holds the private React, Preact, Vue, Solid, and Web
+  Components implementations.
 - `packages/*` holds publishable distribution artifacts only. The single
   package there is assembled from the built `lib/` and `implementations/`
   outputs; it contains no duplicated source.
 - `apps/*` is intentionally omitted until an actual application is needed.
 
-Core, React, Preact, Vue, and Web Components are private implementation workspaces. Their build
+Core, React, Preact, Vue, Solid, and Web Components are private implementation workspaces. Their build
 outputs are assembled into the single public package, and workspace-only
 references are rewritten during assembly.

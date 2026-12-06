@@ -2,7 +2,7 @@
   "name": "universal-slots",
   "version": "0.3.0",
   "type": "module",
-  "description": "Framework-neutral composition policies with React, Preact, Vue, and native Web Components adapters.",
+  "description": "Framework-neutral composition policies with React, Preact, Vue, Solid, and native Web Components adapters.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -18,6 +18,7 @@
     "docs/design/typescript-composition.md",
     "docs/design/preact-slot-semantics.md",
     "docs/design/vue-slot-semantics.md",
+    "docs/design/solid-slot-semantics.md",
     "docs/design/web-components-slot-semantics.md"
   ],
   "exports": {
@@ -37,6 +38,10 @@
       "types": "./dist/vue/index.d.ts",
       "import": "./dist/vue/index.js"
     },
+    "./solid": {
+      "types": "./dist/solid/index.d.ts",
+      "import": "./dist/solid/index.js"
+    },
     "./web": {
       "types": "./dist/web/index.d.ts",
       "import": "./dist/web/index.js"
@@ -50,7 +55,8 @@
     "react": "^18.0.0 || ^19.0.0",
     "@types/react": "^18.0.0 || ^19.0.0",
     "preact": "^11.0.0",
-    "vue": "^3.5.0"
+    "vue": "^3.5.0",
+    "solid-js": ">=1.9.0 <3"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -63,6 +69,9 @@
       "optional": true
     },
     "vue": {
+      "optional": true
+    },
+    "solid-js": {
       "optional": true
     }
   },
@@ -80,6 +89,7 @@
     "typescript",
     "preact",
     "vue",
+    "solid",
     "web-components",
     "custom-elements"
   ],

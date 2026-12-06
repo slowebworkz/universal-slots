@@ -12,17 +12,17 @@ const lockfile = await readFile(join(rootDir, "pnpm-lock.yaml"), "utf8");
 const tarball = await findPackageTarball(rootDir);
 const directories = [];
 
-function readLockedCatalogVersion(packageName) {
+function readLockedCatalogVersion(packageName, catalog = "default") {
   const lines = lockfile.split(/\r?\n/);
   let inDefaultCatalog = false;
   let currentPackage = null;
 
   for (const line of lines) {
     if (line === "catalogs:") continue;
-    // A two-space header opens a catalog; only the default one is read, so
-    // entries from named catalogs (for example `typescript7`) never match.
+    // A two-space header opens a catalog; only the requested one is read, so
+    // entries from other catalogs (for example `typescript7`) never match.
     if (/^ {2}\S.*:$/.test(line)) {
-      inDefaultCatalog = line === "  default:";
+      inDefaultCatalog = line === `  ${catalog}:`;
       currentPackage = null;
       continue;
     }
@@ -47,7 +47,7 @@ function readLockedCatalogVersion(packageName) {
   }
 
   throw new Error(
-    `Could not find the resolved default catalog version for ${packageName} in pnpm-lock.yaml.`,
+    `Could not find the resolved ${catalog} catalog version for ${packageName} in pnpm-lock.yaml.`,
   );
 }
 
@@ -209,6 +209,16 @@ try {
         }
         if (vueAvailable) {
           throw new Error("Vue was unexpectedly installed in the Core-only consumer.");
+        }
+        let solidAvailable = false;
+        try {
+          import.meta.resolve("solid-js");
+          solidAvailable = true;
+        } catch {
+          // Solid is also intentionally absent from this consumer.
+        }
+        if (solidAvailable) {
+          throw new Error("Solid was unexpectedly installed in the Core-only consumer.");
         }
 
         const calls = [];
@@ -871,6 +881,235 @@ try {
   run("node", ["runtime.mjs"], vueDir);
   typecheck(vueDir);
 
+  // Solid consumers: the adapter supports Solid 1.9 and 2.0 from one build and
+  // imports nothing from Solid, so each version is checked on its own, without
+  // React, Preact or Vue. VERIFY_SOLID1_VERSION installs another 1.9 release,
+  // so the advertised minimum (1.9.0) can be checked.
+  const solid2 = readLockedCatalogVersion("solid-js");
+  const solidWeb = readLockedCatalogVersion("@solidjs/web");
+  const solid2Dir = await createConsumer(
+    "solid2",
+    { "solid-js": solid2, "@solidjs/web": solidWeb, typescript },
+    {
+      "runtime.mjs": `
+        for (const framework of ["react", "preact", "vue"]) {
+          let available = false;
+          try {
+            import.meta.resolve(framework);
+            available = true;
+          } catch {
+            // The Solid adapter must not require another framework.
+          }
+          if (available) {
+            throw new Error(framework + " was unexpectedly installed in the Solid consumer.");
+          }
+        }
+
+        // Node resolves Solid's server build, which renders without a DOM.
+        const { renderToString, ssrElement } = await import("@solidjs/web");
+        const { composeProps } = await import("universal-slots/solid");
+
+        const calls = [];
+        const props = composeProps(
+          {
+            class: ["source", { on: true }],
+            style: "color: blue; padding: 4px",
+            title: "source",
+            "data-source": "1",
+            onClick: () => calls.push("source"),
+            ref: () => calls.push("source-ref"),
+          },
+          {
+            class: "target",
+            style: { color: "red" },
+            title: "target",
+            onClick: () => calls.push("target"),
+            ref: () => calls.push("target-ref"),
+          },
+        );
+        if (props.class !== "source on target") {
+          throw new Error("Solid class composition failed: " + props.class);
+        }
+        if (props.title !== "target") throw new Error("Solid prop precedence failed.");
+        props.onClick(new Event("click"));
+        props.ref({});
+        if (calls.join(",") !== "target,source,target-ref,source-ref") {
+          throw new Error("Solid handler or ref composition failed: " + calls.join(","));
+        }
+
+        const skipped = [];
+        const skip = composeProps(
+          { onClick: () => skipped.push("source") },
+          { onClick: (event) => event.preventDefault() },
+          { eventPolicy: "skip-source-on-default-prevented" },
+        );
+        skip.onClick(new Event("click", { cancelable: true }));
+        if (skipped.length !== 0) throw new Error("Solid skip-source policy failed.");
+
+        const html = renderToString(() => ssrElement("button", props, "go", false));
+        // Solid 1.9's server renderer adds a trailing space inside class.
+        if (!/class="source on target ?"/.test(html)) {
+          throw new Error("Solid server rendering has the wrong class: " + html);
+        }
+        for (const expected of ['title="target"', 'data-source="1"', "color:red", "padding:4px"]) {
+          if (!html.includes(expected)) {
+            throw new Error("Solid server rendering is missing " + expected + ": " + html);
+          }
+        }
+      `,
+      "consumer.ts": `
+        import {
+          composeProps,
+          isSolidHandlerKey,
+          mergeSolidClass,
+          mergeSolidStyle,
+        } from "universal-slots/solid";
+        import type {
+          SolidCompositionOptions,
+          SolidEventKey,
+          SolidProps,
+        } from "universal-slots/solid";
+
+        type Expect<Value extends true> = Value;
+        type EventKey = Expect<"onClick" extends SolidEventKey ? true : false>;
+
+        const options: SolidCompositionOptions = {
+          eventPolicy: "skip-source-on-default-prevented",
+          mergeClass: (source, target) => [source, target],
+        };
+        const composed: SolidProps = composeProps({ class: "a" }, { class: "b" }, options);
+        const handler: boolean = isSolidHandlerKey("onClick");
+        const className: unknown = mergeSolidClass("a", { b: true });
+        const style: unknown = mergeSolidStyle("color: red", { padding: "4px" });
+        // @ts-expect-error eventPolicy accepts only the built-in policies.
+        const invalid: SolidCompositionOptions = { eventPolicy: "first" };
+
+        void composed;
+        void handler;
+        void className;
+        void style;
+        void invalid;
+        type _Assertions = [EventKey];
+      `,
+    },
+    { ...pinned, "solid-js": solid2, "@solidjs/web": solidWeb },
+  );
+  run("node", ["runtime.mjs"], solid2Dir);
+  typecheck(solid2Dir);
+
+  const solid1 =
+    process.env.VERIFY_SOLID1_VERSION ??
+    readLockedCatalogVersion("solid-js", "solid1");
+  const solid1Dir = await createConsumer(
+    "solid1",
+    { "solid-js": solid1, typescript },
+    {
+      "runtime.mjs": `
+        for (const framework of ["react", "preact", "vue"]) {
+          let available = false;
+          try {
+            import.meta.resolve(framework);
+            available = true;
+          } catch {
+            // The Solid adapter must not require another framework.
+          }
+          if (available) {
+            throw new Error(framework + " was unexpectedly installed in the Solid consumer.");
+          }
+        }
+
+        // Node resolves Solid's server build, which renders without a DOM.
+        const { renderToString, ssrElement } = await import("solid-js/web");
+        const { composeProps } = await import("universal-slots/solid");
+
+        const calls = [];
+        const props = composeProps(
+          {
+            class: ["source", { on: true }],
+            style: "color: blue; padding: 4px",
+            title: "source",
+            "data-source": "1",
+            onClick: () => calls.push("source"),
+            ref: () => calls.push("source-ref"),
+          },
+          {
+            class: "target",
+            style: { color: "red" },
+            title: "target",
+            onClick: () => calls.push("target"),
+            ref: () => calls.push("target-ref"),
+          },
+        );
+        if (props.class !== "source on target") {
+          throw new Error("Solid class composition failed: " + props.class);
+        }
+        if (props.title !== "target") throw new Error("Solid prop precedence failed.");
+        props.onClick(new Event("click"));
+        props.ref({});
+        if (calls.join(",") !== "target,source,target-ref,source-ref") {
+          throw new Error("Solid handler or ref composition failed: " + calls.join(","));
+        }
+
+        const skipped = [];
+        const skip = composeProps(
+          { onClick: () => skipped.push("source") },
+          { onClick: (event) => event.preventDefault() },
+          { eventPolicy: "skip-source-on-default-prevented" },
+        );
+        skip.onClick(new Event("click", { cancelable: true }));
+        if (skipped.length !== 0) throw new Error("Solid skip-source policy failed.");
+
+        const html = renderToString(() => ssrElement("button", props, "go", false));
+        // Solid 1.9's server renderer adds a trailing space inside class.
+        if (!/class="source on target ?"/.test(html)) {
+          throw new Error("Solid server rendering has the wrong class: " + html);
+        }
+        for (const expected of ['title="target"', 'data-source="1"', "color:red", "padding:4px"]) {
+          if (!html.includes(expected)) {
+            throw new Error("Solid server rendering is missing " + expected + ": " + html);
+          }
+        }
+      `,
+      "consumer.ts": `
+        import {
+          composeProps,
+          isSolidHandlerKey,
+          mergeSolidClass,
+          mergeSolidStyle,
+        } from "universal-slots/solid";
+        import type {
+          SolidCompositionOptions,
+          SolidEventKey,
+          SolidProps,
+        } from "universal-slots/solid";
+
+        type Expect<Value extends true> = Value;
+        type EventKey = Expect<"onClick" extends SolidEventKey ? true : false>;
+
+        const options: SolidCompositionOptions = {
+          eventPolicy: "skip-source-on-default-prevented",
+          mergeClass: (source, target) => [source, target],
+        };
+        const composed: SolidProps = composeProps({ class: "a" }, { class: "b" }, options);
+        const handler: boolean = isSolidHandlerKey("onClick");
+        const className: unknown = mergeSolidClass("a", { b: true });
+        const style: unknown = mergeSolidStyle("color: red", { padding: "4px" });
+        // @ts-expect-error eventPolicy accepts only the built-in policies.
+        const invalid: SolidCompositionOptions = { eventPolicy: "first" };
+
+        void composed;
+        void handler;
+        void className;
+        void style;
+        void invalid;
+        type _Assertions = [EventKey];
+      `,
+    },
+    { ...pinned, "solid-js": solid1 },
+  );
+  run("node", ["runtime.mjs"], solid1Dir);
+  typecheck(solid1Dir);
+
   // Web Components consumer: no framework installed. jsdom provides the DOM
   // for a smoke check; real-browser behavior is covered by pnpm test:browser.
   const webPinned = { ...pinned, jsdom };
@@ -881,7 +1120,7 @@ try {
       "runtime.mjs": `
         import { JSDOM } from "jsdom";
 
-        for (const framework of ["react", "preact", "vue"]) {
+        for (const framework of ["react", "preact", "vue", "solid-js"]) {
           let available = false;
           try {
             import.meta.resolve(framework);
@@ -979,7 +1218,7 @@ try {
   typecheck(webDir);
 
   console.log(
-    "\nPacked package passed Core-only, React, Preact, Vue, and Web runtime/declaration checks.",
+    "\nPacked package passed Core-only, React, Preact, Vue, Solid 1.9 and 2.0, and Web runtime/declaration checks.",
   );
 } finally {
   await Promise.all(
