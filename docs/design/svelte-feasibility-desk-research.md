@@ -1,6 +1,6 @@
 # Svelte Composition: Desk Research
 
-Status: desk research for [Svelte Composition Feasibility](./svelte-composition-feasibility.md). The experiments have not been run yet.
+Status: desk research for [Svelte Composition Feasibility](./svelte-composition-feasibility.md). The experiments have since been run: see [Svelte Composition: Feasibility Results](./svelte-feasibility-results.md).
 
 This document covers the plan's [mechanism candidates](./svelte-composition-feasibility.md#mechanism-candidates), the minimum version and the handler-name question. Every claim about Svelte below was read from its published packages, not inferred from documentation. Claims that need a compiler and a browser are listed under [Questions for the experiments](#questions-for-the-experiments) and are not settled here.
 

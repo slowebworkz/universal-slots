@@ -1,6 +1,6 @@
 # Svelte Composition Feasibility
 
-Status: investigation plan. Desk research: [Svelte Composition: Desk Research](./svelte-feasibility-desk-research.md).
+Status: investigation plan, executed. Desk research: [Svelte Composition: Desk Research](./svelte-feasibility-desk-research.md). Results and recommendation: [Svelte Composition: Feasibility Results](./svelte-feasibility-results.md).
 
 ## Purpose
 
