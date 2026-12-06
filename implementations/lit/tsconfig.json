@@ -3,7 +3,7 @@
   "compilerOptions": {
     "noEmit": true,
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "types": ["@vitest/browser-playwright"],
+    "types": ["@vitest/browser-playwright", "vite/client"],
     // Typecheck against workspace sources so no prior build is needed.
     "paths": {
       "@universal-slots/core": ["../../lib/core/src/index.ts"],

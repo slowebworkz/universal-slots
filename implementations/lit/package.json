@@ -12,6 +12,7 @@
     "clean": "rm -rf dist",
     "lint": "eslint src",
     "test": "vitest run",
+    "test:production": "vitest run --mode production",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

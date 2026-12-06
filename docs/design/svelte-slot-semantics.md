@@ -79,7 +79,7 @@ Composition happens in the props, so the server renders the composed class, styl
 | Element access                                 | Through attachments: both sides' attachment keys are kept. No ref composition.                     |
 | The same attachment on both sides              | Run once per key: twice under two keys, once under one shared key.                                 |
 | Svelte versions                                | 5.33.5 and later 5.x, runes mode. Legacy-mode components, `on:` and `use:` are not covered.        |
-| Development build                              | The tests run Svelte's development build. Production-build cases are still to be added.            |
+| Builds                                         | The tests run against Svelte's development and production builds, with the same results.           |
 
 ## Compatibility
 
@@ -91,4 +91,5 @@ The adapter's browser tests run in Chromium, Firefox and WebKit:
 
 - `implementations/svelte/src/conformance.browser.test.ts`: the shared conformance cases restated for Svelte with the same IDs. Declared differences have their own `declared:` cases.
 - `implementations/svelte/src/*.browser.test.ts`: identity, precedence, handlers, class and style, element access, nesting, custom policies, and server rendering with hydration, on the latest Svelte.
+- `pnpm --filter @universal-slots/svelte test:production`: the same test files, compiled with `dev: false` and run against Svelte's production runtime (the `production` export condition). A build test in each run checks which build was used.
 - `implementations/svelte-floor-tests`: the same test files, compiled and run against Svelte 5.33.5.

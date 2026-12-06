@@ -69,7 +69,14 @@ const renderOnServer: BrowserCommand<[path: string]> = async (
 // in Chromium, Firefox and WebKit. Lit needs no compiler; test classes declare
 // reactive properties with static `properties`, not decorators.
 // implementations/lit-floor-tests runs the same files against Lit 3.0.0.
-export default defineConfig({
+//
+// `vitest run --mode production` (`pnpm test:production`) runs them against
+// Lit's production build: packages resolve with the `production` export
+// condition instead of `development`, with their own pre-bundle cache.
+export default defineConfig(({ mode }) => ({
+  ...(mode === "production"
+    ? { cacheDir: "node_modules/.vite-production" }
+    : {}),
   define: {
     __EXPECTED_LIT__: JSON.stringify({
       litHtml: version("lit-html"),
@@ -80,6 +87,9 @@ export default defineConfig({
   resolve: {
     alias: aliases,
     dedupe: ["lit", "lit-html", "lit-element", "@lit/reactive-element"],
+    ...(mode === "production"
+      ? { conditions: ["module", "browser", "production"] }
+      : {}),
   },
   // Pre-bundle up front; a mid-run optimizer reload breaks browser test files.
   optimizeDeps: {
@@ -111,4 +121,4 @@ export default defineConfig({
       ],
     },
   },
-});
+}));
