@@ -1,6 +1,6 @@
 # Lit Composition: Desk Research
 
-Status: desk research for [Lit Composition Feasibility](./lit-composition-feasibility.md).
+Status: desk research for [Lit Composition Feasibility](./lit-composition-feasibility.md). The experiments have since been run: see [Lit Composition: Feasibility Results](./lit-feasibility-results.md).
 
 This document covers the plan's [mechanism candidates](./lit-composition-feasibility.md#mechanism-candidates) and the minimum version. Every claim about Lit below was read from its published packages, not inferred from documentation. Claims that need a browser are listed under [Questions for the experiments](#questions-for-the-experiments) and are not settled here.
 

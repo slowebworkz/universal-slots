@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["@vitest/browser-playwright"],
+    "paths": {
+      "@universal-slots/core": ["../../lib/core/src/index.ts"],
+      "@universal-slots/dom": ["../../lib/dom/src/index.ts"],
+      "@universal-slots/web-components": [
+        "../../implementations/web-components/src/index.ts"
+      ]
+    }
+  },
+  "include": ["src"]
+}

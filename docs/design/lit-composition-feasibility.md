@@ -1,6 +1,6 @@
 # Lit Composition Feasibility
 
-Status: investigation plan. Desk research: [Lit Composition: Desk Research](./lit-feasibility-desk-research.md).
+Status: investigation plan, executed. Desk research: [Lit Composition: Desk Research](./lit-feasibility-desk-research.md). Results and recommendation: [Lit Composition: Feasibility Results](./lit-feasibility-results.md).
 
 ## Purpose
 
