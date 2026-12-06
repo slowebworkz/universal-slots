@@ -1,6 +1,6 @@
 {
   "name": "universal-slots",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "description": "Framework-neutral composition policies with React, Preact, Vue, Solid, Svelte, Lit, and native Web Components adapters.",
   "license": "MIT",
