@@ -77,7 +77,7 @@ describe("03 precedence: directive", () => {
     expect(records).toEqual([]);
   });
 
-  it("limitation: each re-render removes and rewrites the contributions, with the same net markup", async () => {
+  it("an equal re-render writes nothing", async () => {
     const draw = () =>
       html`<a
         title=${"own"}
@@ -94,10 +94,10 @@ describe("03 precedence: directive", () => {
     rerender(container, draw());
     await settle();
     observer.disconnect();
-    // A new layer object on each render makes the directive call update(),
-    // and lib/dom reconciles from scratch: aria-label and class are written
-    // again even though nothing changed.
-    expect(records.length).toBeGreaterThan(0);
+    // A new layer object on each render makes the directive call update().
+    // lib/dom writes only what changed, so nothing is written. (Before the
+    // lib/dom fix, it rewrote aria-label and class on every render.)
+    expect(records).toHaveLength(0);
     expect(el.outerHTML).toBe(before);
   });
 

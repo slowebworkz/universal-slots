@@ -6,6 +6,8 @@ Status: investigation results for [Lit Composition Feasibility](./lit-compositio
 
 Two behaviors must change before an implementation: a re-render with an unchanged layer must write nothing, and handler order must not depend on where the directive is written or how many times the template has rendered. Both come from `lib/dom` re-applying a layer from scratch on every `update`, which an implementation can fix without changing the contract.
 
+> **Update:** `lib/dom` now writes only what changed on `update`, so an unchanged layer writes nothing and keeps its listeners registered. Experiments 03 and 04 now assert that. Handler order still depends on where the directive is written, which the adapter has to settle (acceptance criterion 3). The findings below are as recorded before the fix.
+
 ## Setup
 
 | Item        | Latest (`research/lit`)                             | Floor (`research/lit-floor`)                       |
