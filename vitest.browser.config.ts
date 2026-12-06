@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 
 import { playwright } from "@vitest/browser-playwright";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 const source = (path: string) =>
   fileURLToPath(new URL(`./${path}/src/index.ts`, import.meta.url));
@@ -34,6 +34,9 @@ export default defineConfig({
   },
   test: {
     include: ["{lib,implementations}/**/src/**/*.browser.test.ts"],
+    // The Svelte adapter's tests need the Svelte compiler and run through its
+    // own config (pnpm --filter @universal-slots/svelte test).
+    exclude: [...configDefaults.exclude, "implementations/svelte/**"],
     browser: {
       enabled: true,
       headless: true,

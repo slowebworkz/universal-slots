@@ -1,6 +1,6 @@
 # Package development
 
-The repository builds Core, React, Preact, Vue, Solid, and Web Components as private internal workspaces and
+The repository builds Core, React, Preact, Vue, Solid, Svelte, and Web Components as private internal workspaces and
 assembles their output into one public `universal-slots` package. Consumers
 install one package and select an API through its documented subpath. See the
 [distribution contract](./design/distribution-contract.md).
@@ -14,7 +14,7 @@ pnpm build
 ```
 
 The build cleans and builds the internal Core workspace first, then builds the
-React, Preact, Vue and Solid adapters and the DOM primitive against Core's distributable
+React, Preact, Vue, Solid and Svelte adapters and the DOM primitive against Core's distributable
 declarations, and the Web Components adapter against the DOM primitive's. It
 assembles them under `packages/universal-slots/dist/`:
 
@@ -25,13 +25,14 @@ packages/universal-slots/dist/
 ├── preact/         public: universal-slots/preact
 ├── vue/            public: universal-slots/vue
 ├── solid/          public: universal-slots/solid
+├── svelte/         public: universal-slots/svelte
 ├── web/            public: universal-slots/web
 ├── adapter-utils/  private implementation detail
 └── dom/            private implementation detail
 ```
 
-`core`, `react`, `preact`, `vue`, `solid`, and `web` are the six public entrypoints.
-`adapter-utils` and `dom` are private directories: the React, Preact, Vue and Solid builds
+`core`, `react`, `preact`, `vue`, `solid`, `svelte`, and `web` are the seven public entrypoints.
+`adapter-utils` and `dom` are private directories: the React, Preact, Vue, Solid and Svelte builds
 import `adapter-utils`, and the Web build imports `dom`, by relative path. They
 must ship, but they have no export-map entry and are not a supported API. Do
 not import them from consumer code.
@@ -39,7 +40,7 @@ not import them from consumer code.
 The assembly step rewrites each adapter's internal `@universal-slots/core`
 import to the public self-reference `universal-slots/core` in JavaScript and
 declaration files. The package export map exposes `./core`, `./react`,
-`./preact`, `./vue`, `./solid`, and `./web`.
+`./preact`, `./vue`, `./solid`, `./svelte`, and `./web`.
 
 ## Browser tests
 
@@ -58,7 +59,12 @@ Vitest config (on Vite 8, which the Solid 2 compiler needs), and
 `implementations/solid-v1-tests` runs the same adapter source against Solid 1.9
 with the 1.9 compiler.
 
-`pnpm test:browser` runs all of these, and the Web Components, Vue and Solid
+The Svelte adapter's tests are compiled from `.svelte` components, so
+`implementations/svelte` also runs its own Vitest config (on Vite 8, which the
+current Svelte plugin needs), and `implementations/svelte-floor-tests` runs the
+same test files against Svelte 5.33.5 with plugin 6 on Vite 7.
+
+`pnpm test:browser` runs all of these, and the Web Components, Vue, Solid and Svelte
 research experiments. CI runs it in the `browser-research` job inside
 Playwright's container image.
 
@@ -117,7 +123,7 @@ Preact consumer. `pnpm verify:package:vue-min` does the same for Vue, with
 with `VERIFY_SOLID1_VERSION=1.9.0`.
 
 This builds and packs the public package, runs strict `publint`, then installs
-the resulting tarball into isolated Core-only, React, Preact, Vue, Solid 1.9, Solid 2, and Web consumers
+the resulting tarball into isolated Core-only, React, Preact, Vue, Solid 1.9, Solid 2, Svelte latest, Svelte 5.33.5, and Web consumers
 using exact package versions resolved in the repository lockfile, with the
 React 18 compatibility consumer pinned to React 18.3.1 and matching type
 packages. The package's
@@ -125,7 +131,7 @@ packages. The package's
 each consumer, and the check fails if any pinned version differs. Installation
 prefers the local pnpm store but can fall back to the registry when metadata or
 packages are not cached. The Core-only consumer verifies class, style, event, and ordinary-prop merging
-without React, Preact, Vue or Solid installed. The React 19 consumer renders the packaged
+without React, Preact, Vue, Solid or Svelte installed. The React 19 consumer renders the packaged
 `Slot` with `react-dom/server`; a separate React 18 consumer verifies legacy
 element-ref extraction and ref lifecycle in jsdom. The Preact consumer renders
 its packaged `Slot` in jsdom without React installed. The React and Preact consumers verify class, style, and event-handler behavior.
@@ -136,6 +142,11 @@ The two Solid consumers, one with Solid 2 and one with Solid 1.9 and neither
 with another framework, check `composeProps`'s precedence, class, handler,
 ref and event-policy behavior, then render the composed props with Solid's
 server renderer.
+The two Svelte consumers, one with the locked latest Svelte and one with
+5.33.5, the supported minimum, and neither with another framework, check
+`composeProps`'s precedence, class, style, handler, attachment-key and
+event-policy behavior, then compile a component that spreads the composition
+with that release's compiler and render it with `svelte/server`.
 The Web consumer, with no framework installed, smoke-checks `composeElement`
 and `composeSlottedChild` in jsdom; real-browser behavior is covered by
 `pnpm test:browser`.
@@ -150,6 +161,7 @@ import { Slot } from "universal-slots/react";
 import { Slot as PreactSlot } from "universal-slots/preact";
 import { Slot as VueSlot, composeVNode } from "universal-slots/vue";
 import { composeProps } from "universal-slots/solid";
+import { composeProps as composeSvelteProps } from "universal-slots/svelte";
 import { composeElement, composeSlottedChild } from "universal-slots/web";
 ```
 
@@ -158,7 +170,8 @@ install matching React 18 or React 19 type declarations. The experimental
 Preact subpath targets Preact 11 and requires the `preact` peer. The
 experimental Vue subpath targets Vue 3.5 and requires the `vue` peer. The
 experimental Solid subpath supports Solid 1.9 and 2.0 and requires the
-`solid-js` peer. The
+`solid-js` peer. The experimental Svelte subpath supports Svelte 5.33.5 and
+later 5.x releases and requires the `svelte` peer. The
 experimental Web subpath needs no framework. Core-only consumers do not need to
 install any framework.
 

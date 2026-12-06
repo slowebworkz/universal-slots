@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    // `svelte` declares `*.svelte` modules for the tests; the adapter itself
+    // imports nothing from Svelte.
+    "types": ["@vitest/browser-playwright", "svelte"],
+    // Typecheck against workspace sources so no prior build is needed.
+    "paths": {
+      "@universal-slots/adapter-utils": [
+        "../../lib/adapter-utils/src/index.ts"
+      ],
+      "@universal-slots/core": ["../../lib/core/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}

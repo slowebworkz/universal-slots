@@ -23,6 +23,7 @@ catalog:
   remeda: ^2.59.0
   "@solidjs/web": ^2.0.4
   solid-js: ^2.0.4
+  svelte: ^5.60.2
   type-fest: ^5.10.0
   vue: ^3.5.0
   typescript-eslint: ^8.74.0
@@ -39,6 +40,9 @@ catalogs:
   # Solid 1.9, for the Solid adapter's 1.9 tests and package check.
   solid1:
     solid-js: ^1.9.20
+  # Svelte 5.33.5, the Svelte adapter's minimum, for its floor tests and package check.
+  svelte-floor:
+    svelte: 5.33.5
 minimumReleaseAgeExclude:
   - "@turbo/darwin-64@2.11.11"
   - "@turbo/darwin-arm64@2.11.11"

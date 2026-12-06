@@ -1,6 +1,6 @@
 # Svelte Composition: Feasibility Results
 
-Status: investigation results for [Svelte Composition Feasibility](./svelte-composition-feasibility.md), following the [desk research](./svelte-feasibility-desk-research.md). The contract is unchanged.
+Status: investigation results for [Svelte Composition Feasibility](./svelte-composition-feasibility.md), following the [desk research](./svelte-feasibility-desk-research.md). The recommendation has since been implemented as the experimental `universal-slots/svelte` adapter: see [Svelte Slot Semantics](./svelte-slot-semantics.md). The contract is unchanged.
 
 **Recommendation: proceed with documented limitations, using prop composition, for Svelte 5.33.5 and later 5.x in runes mode.** A function that composes the wrapper's props with the target's own into one plain object, which the target spreads, applies Core's policies whatever the order of the consumer's spread. The element is updated in place and keeps its focus, the wrapper's and the target's attachments both receive the element, nesting composes deterministically, and the server renders the same markup that the browser then hydrates without warnings. The prototype imports nothing from Svelte. The remaining differences are Svelte's own, and each can be declared.
 

@@ -22,7 +22,7 @@ manifest, and single-tarball workflow.
 - Do not add a root `.` export, `main`, or root `types` entrypoint; consumers
   use the explicit subpath exports below.
 - Do not publish `@universal-slots/core`, `@universal-slots/react`,
-  `@universal-slots/preact`, `@universal-slots/vue`, or `@universal-slots/solid` as separate packages. Their package names remain
+  `@universal-slots/preact`, `@universal-slots/vue`, `@universal-slots/solid`, or `@universal-slots/svelte` as separate packages. Their package names remain
   internal workspace identifiers only.
 
 The `universal-slots` package is the only release and versioning unit. Core and adapter
@@ -31,7 +31,7 @@ coordinated releases.
 
 ## 2. Public import surface
 
-The public API currently consists of six explicit subpath entrypoints:
+The public API currently consists of seven explicit subpath entrypoints:
 
 | Import                   | Contents                                                                                    |
 | ------------------------ | ------------------------------------------------------------------------------------------- |
@@ -40,13 +40,15 @@ The public API currently consists of six explicit subpath entrypoints:
 | `universal-slots/preact` | Preact `Slot`, Preact composition options, and Preact target/type utilities                 |
 | `universal-slots/vue`    | Vue `Slot`, `composeVNode`, `mergeVueProps`, and Vue composition option and source types    |
 | `universal-slots/solid`  | Solid `composeProps`, its class and style policies, and Solid composition option types      |
+| `universal-slots/svelte` | Svelte `composeProps`, its class and style policies, and Svelte composition option types    |
 | `universal-slots/web`    | Native Web Components `composeElement`, `composeSlottedChild`, and their layer/handle types |
 
 The package does not provide a root `universal-slots` entrypoint. Consumers
 must choose the framework-neutral or framework-specific subpath explicitly.
 The Preact subpath is experimental and currently targets Preact 11. The Vue
 subpath is experimental and targets Vue 3.5 and later 3.x releases. The Solid
-subpath is experimental and supports Solid 1.9 and 2.0. The Web
+subpath is experimental and supports Solid 1.9 and 2.0. The Svelte subpath is
+experimental and supports Svelte 5.33.5 and later 5.x releases. The Web
 subpath is experimental and has no framework dependency, so it adds no peer
 dependency.
 
@@ -74,6 +76,10 @@ The current export map is:
     "./solid": {
       "types": "./dist/solid/index.d.ts",
       "import": "./dist/solid/index.js"
+    },
+    "./svelte": {
+      "types": "./dist/svelte/index.d.ts",
+      "import": "./dist/svelte/index.js"
     },
     "./web": {
       "types": "./dist/web/index.d.ts",
@@ -106,6 +112,7 @@ implementations/
 ├── preact/
 ├── vue/
 ├── solid/
+├── svelte/
 └── web-components/
 ```
 
@@ -118,6 +125,9 @@ implementations/
 - `implementations/solid` owns Solid-specific props, handler, class, style, and
   ref behavior. `implementations/solid-v1-tests` is a private test workspace
   that runs it against Solid 1.9.
+- `implementations/svelte` owns Svelte-specific props, handler, class, style,
+  and attachment behavior. `implementations/svelte-floor-tests` is a private
+  test workspace that runs its tests against Svelte 5.33.5.
 - `lib/dom` owns the DOM-level composition primitive (in-place overlay and
   ownership tracking). It is private and reached by the Web adapter only.
 - `implementations/web-components` owns the public Web surface and
@@ -133,7 +143,8 @@ implementations/
 
 The internal workspaces now live at `lib/core`, `lib/dom`,
 `implementations/react`, `implementations/preact`, `implementations/vue`,
-`implementations/solid`, and `implementations/web-components`.
+`implementations/solid`, `implementations/svelte`, and
+`implementations/web-components`.
 Their manifests remain private workspace manifests and are not included in the
 public tarball.
 
@@ -164,6 +175,10 @@ dist/
 │   ├── index.js
 │   ├── index.d.ts
 │   └── ...
+├── svelte/
+│   ├── index.js
+│   ├── index.d.ts
+│   └── ...
 └── web/
     ├── index.js
     ├── index.d.ts
@@ -190,31 +205,33 @@ part of the published runtime.
 The public package manifest owns the union of dependencies required by the
 public subpaths.
 
-| Section            | Dependency     | Range        | Reason                                                   |
-| ------------------ | -------------- | ------------ | -------------------------------------------------------- |
-| `dependencies`     | `type-fest`    | `^5.10.0`    | Public Core declarations import its types                |
-| `dependencies`     | `remeda`       | `^2.59.0`    | Core and the framework adapters import runtime utilities |
-| `peerDependencies` | `react`        | `^18.0.0     |                                                          | ^19.0.0` | Required when using the React subpath                       |
-| `peerDependencies` | `@types/react` | `^18.0.0     |                                                          | ^19.0.0` | Required for TypeScript consumers of the React declarations |
-| `peerDependencies` | `preact`       | `^11.0.0`    | Required when using the experimental Preact subpath      |
-| `peerDependencies` | `vue`          | `^3.5.0`     | Required when using the experimental Vue subpath         |
-| `peerDependencies` | `solid-js`     | `>=1.9.0 <3` | Required when using the experimental Solid subpath       |
+| Section            | Dependency     | Range         | Reason                                                   |
+| ------------------ | -------------- | ------------- | -------------------------------------------------------- |
+| `dependencies`     | `type-fest`    | `^5.10.0`     | Public Core declarations import its types                |
+| `dependencies`     | `remeda`       | `^2.59.0`     | Core and the framework adapters import runtime utilities |
+| `peerDependencies` | `react`        | `^18.0.0      |                                                          | ^19.0.0` | Required when using the React subpath                       |
+| `peerDependencies` | `@types/react` | `^18.0.0      |                                                          | ^19.0.0` | Required for TypeScript consumers of the React declarations |
+| `peerDependencies` | `preact`       | `^11.0.0`     | Required when using the experimental Preact subpath      |
+| `peerDependencies` | `vue`          | `^3.5.0`      | Required when using the experimental Vue subpath         |
+| `peerDependencies` | `solid-js`     | `>=1.9.0 <3`  | Required when using the experimental Solid subpath       |
+| `peerDependencies` | `svelte`       | `>=5.33.5 <6` | Required when using the experimental Svelte subpath      |
 
-React, `@types/react`, Preact, Vue, and Solid are optional peers at the package level
+React, `@types/react`, Preact, Vue, Solid, and Svelte are optional peers at the package level
 because a Core-only consumer must not need to install any framework. A
 consumer using `universal-slots/react` is responsible for installing React 18
 or React 19; a TypeScript consumer of that subpath also needs matching React
 type declarations. A consumer using `universal-slots/preact`
 installs Preact 11, one using `universal-slots/vue` installs Vue 3.5 or a
-later 3.x release, and one using `universal-slots/solid` installs Solid 1.9 or
-2.x.
+later 3.x release, one using `universal-slots/solid` installs Solid 1.9 or
+2.x, and one using `universal-slots/svelte` installs Svelte 5.33.5 or a later
+5.x release.
 
 `react-dom` is not a public dependency or peer: the adapter does not import it.
 Testing libraries, TypeScript, Vitest, Playwright, ESLint, Prettier, Turbo,
 and other development tools remain development dependencies and are not
 included as public runtime dependencies.
 
-The peer metadata marks `react`, `@types/react`, `preact`, `vue`, and `solid-js` as optional.
+The peer metadata marks `react`, `@types/react`, `preact`, `vue`, `solid-js`, and `svelte` as optional.
 Each framework subpath documents its corresponding consumer requirements.
 
 ## 6. Packed file allowlist
@@ -229,6 +246,7 @@ The published package contains only:
 - `docs/design/preact-slot-semantics.md`
 - `docs/design/vue-slot-semantics.md`
 - `docs/design/solid-slot-semantics.md`
+- `docs/design/svelte-slot-semantics.md`
 - `docs/design/typescript-composition.md`
 - `docs/design/web-components-slot-semantics.md`
 
@@ -243,13 +261,13 @@ stable external repository URLs once those are established).
 
 - The `packages/universal-slots/package.json` version is the only published
   version.
-- One root build assembles Core, React, Preact, Vue, Solid, and Web in dependency order.
+- One root build assembles Core, React, Preact, Vue, Solid, Svelte, and Web in dependency order.
 - One root pack command produces one `universal-slots-<version>.tgz` artifact
   in the ignored `artifacts/` directory.
 - The packed manifest contains concrete public dependencies and peer
   dependencies; it contains no `workspace:`, `catalog:`, `link:`, or `file:`
   dependency protocols.
-- Core, React, Preact, Vue, Solid, and Web are not packed or published as independent release
+- Core, React, Preact, Vue, Solid, Svelte, and Web are not packed or published as independent release
   artifacts.
 
 The implementation and verification of assembly, packing, strict package
@@ -262,7 +280,7 @@ the single public version are addressed in US-009b.6.4.
 Before implementation proceeds, the following decisions must remain true:
 
 - A consumer installs one package: `universal-slots`.
-- Core, React, Preact, Vue, Solid, and Web are selected through their explicit public subpaths.
+- Core, React, Preact, Vue, Solid, Svelte, and Web are selected through their explicit public subpaths.
 - No public root export or independent `@universal-slots/*` package is
   introduced.
 - Internal workspaces live under `lib/` and `implementations/` and remain

@@ -4,7 +4,7 @@ Universal slot composition technology for modern UI frameworks.
 
 UniversalSlots defines framework-neutral composition policies and provides framework adapters that implement them without pretending that every framework has identical slot or projection semantics.
 
-> **Status:** Initial experimental release. Public APIs and behavior are not yet stable; the React adapter supports React 18 and 19, the Preact adapter targets Preact 11, the Vue adapter targets Vue 3.5, the Solid adapter targets Solid 1.9 and 2.0, and the Web Components adapter is experimental.
+> **Status:** Initial experimental release. Public APIs and behavior are not yet stable; the React adapter supports React 18 and 19, the Preact adapter targets Preact 11, the Vue adapter targets Vue 3.5, the Solid adapter targets Solid 1.9 and 2.0, the Svelte adapter targets Svelte 5.33.5 and later 5.x, and the Web Components adapter is experimental.
 
 ## Installation
 
@@ -146,6 +146,40 @@ component body rather than inside the spread. See the
 [Solid Slot semantics](./docs/design/solid-slot-semantics.md) for the full
 behavior and declared limits.
 
+## Svelte adapter
+
+The experimental Svelte adapter supports Svelte 5.33.5 and later 5.x releases,
+in runes mode. Install Svelte alongside the package and import the dedicated
+subpath:
+
+```sh
+pnpm add svelte universal-slots
+```
+
+A snippet's output cannot be cloned, so there is no `Slot` component. A
+wrapper hands its contributions to the child through a snippet parameter, and
+the child spreads `composeProps` of those contributions and its own props:
+
+```svelte
+<script>
+  import { composeProps } from "universal-slots/svelte";
+</script>
+
+<Button asChild>
+  {#snippet child(props)}
+    <a {...composeProps(props, { href: "/home", class: "link" })}>Home</a>
+  {/snippet}
+</Button>
+```
+
+Precedence then follows the composition policies, not the order of the
+spread: the target's own props win, `class` and `style` accept every form
+Svelte does and come out as strings, lowercase handlers (`onclick`) run target
+first, and both sides' attachments receive the element. A changed contribution
+updates the element in place, and server-rendered output hydrates without
+warnings. See the [Svelte Slot semantics](./docs/design/svelte-slot-semantics.md)
+for the full behavior and declared limits.
+
 ## Web Components adapter
 
 The experimental Web Components adapter has no framework dependency. It
@@ -222,7 +256,7 @@ owned by the target that remains responsible for rendering. Ordinary target
 values take precedence, class strings are concatenated, style objects are
 shallowly merged with target values taking precedence, and recognized event
 handlers are composed target-first then source by default. The React,
-Preact, Vue and Solid adapters also offer an opt-in `eventPolicy` that skips the source
+Preact, Vue, Solid and Svelte adapters also offer an opt-in `eventPolicy` that skips the source
 handler when the target prevents default; a custom `mergeEvent` takes precedence.
 
 ```ts
@@ -295,13 +329,13 @@ for the composition contract. Run `pnpm run pack` to create a local tarball.
   `packages/universal-slots`.
 - `lib/*` holds shared private infrastructure: Core, adapter utilities, the
   DOM composition primitive, and the conformance suite.
-- `implementations/*` holds the private React, Preact, Vue, Solid, and Web
-  Components implementations.
+- `implementations/*` holds the private React, Preact, Vue, Solid, Svelte, and
+  Web Components implementations.
 - `packages/*` holds publishable distribution artifacts only. The single
   package there is assembled from the built `lib/` and `implementations/`
   outputs; it contains no duplicated source.
 - `apps/*` is intentionally omitted until an actual application is needed.
 
-Core, React, Preact, Vue, Solid, and Web Components are private implementation workspaces. Their build
+Core, React, Preact, Vue, Solid, Svelte, and Web Components are private implementation workspaces. Their build
 outputs are assembled into the single public package, and workspace-only
 references are rewritten during assembly.

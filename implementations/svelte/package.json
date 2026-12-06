@@ -1,0 +1,42 @@
+{
+  "name": "@universal-slots/svelte",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Svelte integration for UniversalSlots.",
+  "license": "MIT",
+  "peerDependencies": {
+    "svelte": ">=5.33.5 <6"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "clean": "rm -rf dist",
+    "lint": "eslint src",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.3.3",
+    "@vitest/browser-playwright": "5.1.0",
+    "playwright": "^1.65.2",
+    "svelte": "catalog:",
+    "vite": "^8.4.1",
+    "vitest": "catalog:"
+  },
+  "dependencies": {
+    "@universal-slots/adapter-utils": "workspace:*",
+    "@universal-slots/core": "workspace:*"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "private": true
+}
