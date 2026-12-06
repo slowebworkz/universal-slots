@@ -37,6 +37,13 @@ are added when a version is prepared; do not publish a version with only an
 
 ### Changed
 
+- `CompositionHandle.update` (`universal-slots/web`) writes only what changed.
+  An update with equal contributions writes nothing to the target, and the
+  listeners for an event type stay registered, in their place among the
+  target's listeners, unless that type's listeners change. Before, every
+  update removed and rewrote all contributions and re-registered every
+  listener after the target's, so listener order could change on an update.
+
 ### Deprecated
 
 ### Removed

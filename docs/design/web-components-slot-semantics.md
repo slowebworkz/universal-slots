@@ -45,6 +45,7 @@ The adapter does not take custom `mergeClass`, `mergeStyle` or `mergeEvent` poli
 
 - The target must be exactly one `Element`. Text nodes, comments, fragments, collections, arrays and nullish values throw `TypeError`. Elements from another realm (an iframe) are accepted.
 - An invalid contribution (an object attribute value, a non-function listener) throws `TypeError` before the target is touched. A failed `update` keeps the previous contributions.
+- `update` writes only what changed. An update with equal contributions, or a change in another layer that leaves this one's merged result alone, writes nothing to the target and keeps its listeners registered.
 
 ## Precedence: host state
 
@@ -64,6 +65,7 @@ Between composition layers, ordinary values follow Core's target-wins policy, in
 - An identical function contributed by the target and a layer, or by two layers, runs once. The platform de-duplicates by type, callback and capture flag.
 - Under `chain`, `preventDefault()` in the target does not suppress the source. Under `skip-source-on-default-prevented`, the layer's listeners are skipped when the event was default-prevented before they run.
 - `capture`, `once` and `passive` are passed to `addEventListener`. A `once` listener that has fired is not registered again by later updates.
+- Listeners are registered per event type. An update that changes a type's listeners (a different function or different options) removes them and registers the new ones after the target's current listeners for that type. An update that leaves a type's listeners unchanged keeps them where they are.
 
 ## Class and style
 
@@ -124,17 +126,17 @@ class XButton extends HTMLElement {
 
 ## Capability declarations
 
-| Capability                                             | Declaration                                                                                                           |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Target-wins for property values                        | Conditionally supported: only own instance properties are detected as target-set. IDL defaults are treated as absent. |
-| Explicit `undefined` from the target                   | Not representable. Removing a contributed attribute is the nearest equivalent and is treated as a claim of absence.   |
-| Target-first order for later target listeners          | Registration order: a target listener added after composition runs after source listeners until the next `update`.    |
-| Custom `mergeEvent`                                    | Unsupported. The built-in `chain` and `skip-source-on-default-prevented` policies are supported.                      |
-| Custom `mergeClass` / `mergeStyle`                     | Unsupported. The adapter never removes target tokens or inline values it does not own.                                |
-| Propagation control between handlers                   | `stopImmediatePropagation()` in a target listener prevents later source listeners; `stopPropagation()` does not.      |
-| Nesting order without owners                           | `order`, then registration order (earlier is outer).                                                                  |
-| Ref composition                                        | Not applicable: the reference is the target element.                                                                  |
-| Same identical handler with a different `capture` flag | Runs twice (the platform treats them as different listeners).                                                         |
+| Capability                                             | Declaration                                                                                                                                             |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Target-wins for property values                        | Conditionally supported: only own instance properties are detected as target-set. IDL defaults are treated as absent.                                   |
+| Explicit `undefined` from the target                   | Not representable. Removing a contributed attribute is the nearest equivalent and is treated as a claim of absence.                                     |
+| Target-first order for later target listeners          | Registration order: a target listener added after composition runs after source listeners until an `update` changes that event type's source listeners. |
+| Custom `mergeEvent`                                    | Unsupported. The built-in `chain` and `skip-source-on-default-prevented` policies are supported.                                                        |
+| Custom `mergeClass` / `mergeStyle`                     | Unsupported. The adapter never removes target tokens or inline values it does not own.                                                                  |
+| Propagation control between handlers                   | `stopImmediatePropagation()` in a target listener prevents later source listeners; `stopPropagation()` does not.                                        |
+| Nesting order without owners                           | `order`, then registration order (earlier is outer).                                                                                                    |
+| Ref composition                                        | Not applicable: the reference is the target element.                                                                                                    |
+| Same identical handler with a different `capture` flag | Runs twice (the platform treats them as different listeners).                                                                                           |
 
 ## Conformance
 

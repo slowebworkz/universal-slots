@@ -56,7 +56,7 @@ describe("04 handlers: directive", () => {
     expect(order).toEqual(["second", "source"]);
   });
 
-  it("mismatch: with the directive before @click, the order flips to target first after any re-render", () => {
+  it("mismatch: with the directive before @click, the source runs first, on every render", () => {
     const order: string[] = [];
     const source = { on: { click: () => order.push("source") } };
     const draw = () =>
@@ -67,11 +67,12 @@ describe("04 handlers: directive", () => {
     const container = mount(draw());
     const el = find(container, "button");
     el.click();
-    // The same layer object: the directive still calls update(), and lib/dom
-    // re-registers its listeners after Lit's.
+    // The same layer object: the directive still calls update(), but lib/dom
+    // keeps unchanged listeners registered, so the order no longer flips
+    // after a re-render. It still depends on the directive's position.
     rerender(container, draw());
     el.click();
-    expect(order).toEqual(["source", "target", "target", "source"]);
+    expect(order).toEqual(["source", "target", "source", "target"]);
   });
 
   it("platform: when a listener object's options change, Lit re-adds it, and the directive's update re-adds the source after it", () => {
