@@ -36,7 +36,11 @@ export default defineConfig({
     include: ["{lib,implementations}/**/src/**/*.browser.test.ts"],
     // The Svelte adapter's tests need the Svelte compiler and run through its
     // own config (pnpm --filter @universal-slots/svelte test).
-    exclude: [...configDefaults.exclude, "implementations/svelte/**"],
+    exclude: [
+      ...configDefaults.exclude,
+      "implementations/svelte/**",
+      "implementations/lit/**",
+    ],
     browser: {
       enabled: true,
       headless: true,

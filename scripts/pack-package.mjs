@@ -29,6 +29,8 @@ for (const entrypoint of [
   "svelte/index.d.ts",
   "web/index.js",
   "web/index.d.ts",
+  "lit/index.js",
+  "lit/index.d.ts",
 ]) {
   await readFile(join(packageDir, "dist", entrypoint)).catch(() => {
     throw new Error(
@@ -75,6 +77,8 @@ const required = [
   "package/dist/svelte/index.d.ts",
   "package/dist/web/index.js",
   "package/dist/web/index.d.ts",
+  "package/dist/lit/index.js",
+  "package/dist/lit/index.d.ts",
 ];
 for (const file of required) {
   if (!files.includes(file)) {
@@ -95,6 +99,7 @@ const allowedFiles = new Set([
   "package/docs/design/solid-slot-semantics.md",
   "package/docs/design/svelte-slot-semantics.md",
   "package/docs/design/web-components-slot-semantics.md",
+  "package/docs/design/lit-slot-semantics.md",
 ]);
 const unexpected = files.filter(
   (file) =>

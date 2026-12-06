@@ -220,8 +220,7 @@ The contract is framework-independent in intent, not in implementation. Adapters
 
 - React is the first validation target.
 - Preact is a useful subsequent comparison because of its React-like component model, but compatibility must be demonstrated rather than assumed.
-- Vue (`universal-slots/vue`), Solid (`universal-slots/solid`), Svelte (`universal-slots/svelte`) and native Web Components (`universal-slots/web`) have experimental adapters, each after a feasibility investigation against a concrete requirement.
-- Lit is under investigation: [Lit Composition Feasibility](./lit-composition-feasibility.md).
+- Vue (`universal-slots/vue`), Solid (`universal-slots/solid`), Svelte (`universal-slots/svelte`), Lit (`universal-slots/lit`) and native Web Components (`universal-slots/web`) have experimental adapters, each after a feasibility investigation against a concrete requirement.
 - Native content projection (such as Web Component `<slot>`) is not automatically equivalent to polymorphic composition.
 - An adapter must declare unsupported capabilities rather than silently degrade behavior.
 
