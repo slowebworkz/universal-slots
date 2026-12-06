@@ -1,6 +1,6 @@
 # Solid Composition: Desk Research
 
-Status: desk research for [Solid Composition Feasibility](./solid-composition-feasibility.md). The experiments have not been run yet.
+Status: desk research for [Solid Composition Feasibility](./solid-composition-feasibility.md). The experiments have since been run: see [Solid Composition: Feasibility Results](./solid-feasibility-results.md).
 
 This document covers the plan's [mechanism candidates](./solid-composition-feasibility.md#mechanism-candidates), the version range and the handler-array question. Every claim about Solid below was read from its published packages, not inferred from documentation. Claims that need a compiler and a browser are listed under [Questions for the experiments](#questions-for-the-experiments) and are not settled here.
 
