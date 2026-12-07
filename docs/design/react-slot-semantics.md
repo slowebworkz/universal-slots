@@ -102,7 +102,7 @@ wins when both options are supplied:
   composition={{
     mergeEvent:
       (sourceHandler, targetHandler) =>
-      (...args: never[]) => {
+      (...args: unknown[]) => {
         const event = args[0] as { defaultPrevented?: boolean } | undefined;
 
         targetHandler(...args);

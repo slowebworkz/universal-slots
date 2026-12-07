@@ -1,5 +1,6 @@
 import { pickCompositionPolicies } from "@universal-slots/adapter-utils";
 import { mergeCompositionProps } from "@universal-slots/core";
+import { isArray, isFunction, isObjectType, only } from "remeda";
 import {
   Comment,
   Fragment,
@@ -12,6 +13,7 @@ import {
 } from "vue";
 
 import type {
+  AnyFunction,
   EventCompositionPolicy,
   MergeEventPolicy,
   MergeValuePolicy,
@@ -24,9 +26,6 @@ import type {
 } from "./types.js";
 
 type Props = Record<string, unknown>;
-type Handler = (...args: unknown[]) => unknown;
-/** The handler type a `mergeEvent` policy receives. */
-type EventHandlerValue = Parameters<MergeEventPolicy>[0];
 
 /**
  * Vue's listener test (`isOn` in @vue/shared): `on` followed by anything but a
@@ -77,26 +76,21 @@ const mergeVueStyle: MergeValuePolicy = (source, target) => {
   return { ...sourceStyle, ...targetStyle };
 };
 
-function toHandlerList(value: unknown): Handler[] {
-  if (typeof value === "function") return [value as Handler];
-  if (Array.isArray(value)) {
-    return value.filter(
-      (entry): entry is Handler => typeof entry === "function",
-    );
-  }
+function toHandlerList(value: unknown): AnyFunction[] {
+  if (isFunction(value)) return [value];
+  if (isArray(value)) return value.filter(isFunction);
   return [];
 }
 
 function isListenerValue(value: unknown): boolean {
-  return typeof value === "function" || Array.isArray(value);
+  return isFunction(value) || isArray(value);
 }
 
-function skipIfDefaultPrevented(handler: Handler): Handler {
+function skipIfDefaultPrevented(handler: AnyFunction): AnyFunction {
   return (...args) => {
     const [event] = args;
     if (
-      typeof event === "object" &&
-      event !== null &&
+      isObjectType(event) &&
       "defaultPrevented" in event &&
       Boolean(event.defaultPrevented)
     ) {
@@ -130,12 +124,13 @@ function mergeListenerArrays(
 }
 
 /** One function that calls a listener array's entries in order. */
-function asSingleHandler(value: unknown): EventHandlerValue {
+function asSingleHandler(value: unknown): AnyFunction {
   const handlers = toHandlerList(value);
-  if (handlers.length === 1) return handlers[0] as EventHandlerValue;
-  return ((...args: unknown[]) => {
+  const single = only(handlers);
+  if (single) return single;
+  return (...args: unknown[]) => {
     for (const handler of handlers) handler(...args);
-  }) as EventHandlerValue;
+  };
 }
 
 function withoutRefKeys(props: Props | null | undefined): Props {

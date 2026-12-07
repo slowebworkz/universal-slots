@@ -20,11 +20,22 @@ export type MergeValuePolicy = (
 ) => unknown;
 
 /**
+ * A function whose signature is unknown, such as a handler received from user
+ * code. Any function is assignable to it, and it can be called with any
+ * arguments. The parameters are `any` because `unknown[]` would reject
+ * functions with narrower parameters, and `never[]` would make it impossible
+ * to call.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyFunction = (...args: any[]) => unknown;
+
+/** An event-handler value as a {@link MergeEventPolicy} receives it. */
+export type EventHandlerValue = AnyFunction;
+
+/**
  * Composes two distinct event-handler functions into one. Invoked only when the
  * source and target values are both functions and are not the same reference.
  */
-export type EventHandlerValue = (...args: never[]) => unknown;
-
 export type MergeEventPolicy = (
   sourceHandler: EventHandlerValue,
   targetHandler: EventHandlerValue,
@@ -109,14 +120,14 @@ function mergeStyleObjects(
 const mergeEventHandlers: MergeEventPolicy =
   (sourceHandler, targetHandler) =>
   (...args: unknown[]) => {
-    (targetHandler as (...values: unknown[]) => unknown)(...args);
-    (sourceHandler as (...values: unknown[]) => unknown)(...args);
+    targetHandler(...args);
+    sourceHandler(...args);
   };
 
 const mergeEventHandlersUnlessDefaultPrevented: MergeEventPolicy =
   (sourceHandler, targetHandler) =>
   (...args: unknown[]) => {
-    (targetHandler as (...values: unknown[]) => unknown)(...args);
+    targetHandler(...args);
 
     const event = args[0];
     if (
@@ -127,7 +138,7 @@ const mergeEventHandlersUnlessDefaultPrevented: MergeEventPolicy =
       return;
     }
 
-    (sourceHandler as (...values: unknown[]) => unknown)(...args);
+    sourceHandler(...args);
   };
 
 /**
