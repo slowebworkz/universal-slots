@@ -2,7 +2,7 @@
  * ordinary props on both sides, including an explicit
  * `undefined`, and updates on either side without re-rendering the child.
  */
-import { createSignal } from "solid-js";
+import { createSignal, merge } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
 
 import { composeProps } from "./index.js";
@@ -79,10 +79,46 @@ describe("precedence", () => {
     expect(render).toHaveBeenCalledOnce();
   });
 
-  it("limitation: the key set is fixed when composeProps is called", () => {
+  it("sees a key either side gains or loses after composeProps is called", () => {
     const slot: Props = { title: "s" };
-    const props = composeProps(slot, {});
+    const target: Props = {};
+    const props = composeProps(slot, target);
     slot["lang"] = "en";
-    expect("lang" in props).toBe(false);
+    target["dir"] = "rtl";
+    expect(props["lang"]).toBe("en");
+    expect(Object.keys(props)).toEqual(["title", "lang", "dir"]);
+    delete slot["title"];
+    expect("title" in props).toBe(false);
+    expect({ ...props }).toEqual({ lang: "en", dir: "rtl" });
+  });
+
+  it("does not report inherited keys as props", () => {
+    const props = composeProps({ title: "s" }, {});
+    expect("toString" in props).toBe(false);
+    expect(props["toString"]).toBeUndefined();
+  });
+
+  it("adds an attribute when a dynamic source gains a key, without re-running the child", () => {
+    const [on, setOn] = createSignal(false);
+    const render = vi.fn();
+    const slot = merge(() =>
+      on() ? { title: "s", lang: "en" } : { title: "s" },
+    );
+    const container = mount(() => (
+      <AsChild slot={slot}>
+        {(props) => {
+          render();
+          return <a {...composeProps(props, { dir: "rtl" })} />;
+        }}
+      </AsChild>
+    ));
+    const el = only(container);
+    expect(el.hasAttribute("lang")).toBe(false);
+    setOn(true);
+    flush();
+    expect(only(container)).toBe(el);
+    expect(el.getAttribute("lang")).toBe("en");
+    expect(el.getAttribute("dir")).toBe("rtl");
+    expect(render).toHaveBeenCalledOnce();
   });
 });

@@ -196,10 +196,10 @@ describe("Solid composeProps conformance", () => {
       expect(cleanup).not.toHaveBeenCalled();
     });
 
-    it("declared: R-08/R-09 the same ref on both sides is called once per side", () => {
+    it("R-08 calls the same ref on both sides once", () => {
       const shared = vi.fn();
-      button({ ref: shared }, { ref: shared });
-      expect(shared).toHaveBeenCalledTimes(2);
+      const el = button({ ref: shared }, { ref: shared });
+      expect(shared).toHaveBeenCalledExactlyOnceWith(el);
     });
   });
 

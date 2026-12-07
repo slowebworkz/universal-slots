@@ -27,6 +27,30 @@ describe("refs", () => {
     expect(seen).toEqual([el, el]);
   });
 
+  it("calls a ref once when it reaches the element more than once", () => {
+    const shared = vi.fn();
+    const other = vi.fn();
+    const el = only(
+      mount(() => (
+        <AsChild slot={composeProps({ ref: shared }, { ref: other })}>
+          {(props) => (
+            <a {...composeProps(props, { ref: [shared, [other, shared]] })} />
+          )}
+        </AsChild>
+      )),
+    );
+    expect(shared).toHaveBeenCalledExactlyOnceWith(el);
+    expect(other).toHaveBeenCalledExactlyOnceWith(el);
+  });
+
+  it("returns the ref itself when both sides carry the same ref", () => {
+    const shared = vi.fn();
+    expect(composeProps({ ref: shared }, { ref: shared })["ref"]).toBe(shared);
+    expect(composeProps({ ref: shared }, { ref: [shared] })["ref"]).toBe(
+      shared,
+    );
+  });
+
   it("composes 2.0 directive factories in a ref array", () => {
     const tooltip = (text: string) => (el: Element) =>
       el.setAttribute("data-tip", text);

@@ -29,9 +29,10 @@ One build serves Solid 1.9 and 2.0. The adapter imports nothing from Solid at ru
 
 ## Reactivity
 
-Every key of the result is a getter that reads both sides when it is read. A spread reads it inside Solid's effect, so a change on either side updates that one attribute in place: the element is not replaced and the child's render function does not run again.
+The result is a read-only proxy that reads both sides whenever a key is read, as Solid's `mergeProps` does. A spread reads it inside Solid's effect, so a change on either side updates that one attribute in place: the element is not replaced and the child's render function does not run again.
 
-- The set of keys is read when `composeProps` is called. A key added to a plain source object later is not seen; getters on existing keys, and Solid props proxies, stay reactive.
+- The key set is live too: a key either side gains or loses after `composeProps` is called, for example through a conditional spread into a props proxy, appears or disappears in the result.
+- Solid 1.9's `mergeProps` and `splitProps` read a source's keys live only when the source is a props proxy. The result identifies itself as one, so a spread with other attributes beside it, or a `splitProps` of the result, sees later keys too.
 - A `composeProps(...)` call written inside the spread (`<a {...composeProps(props, { … })} />`) is re-evaluated whenever the spread re-runs, so handlers created inline are new each time. Compose once in the component body and spread the result, as above.
 - A composed handler or ref is the same function for the same inputs, so Solid does not re-bind it when another prop changes.
 
@@ -42,7 +43,7 @@ Every key of the result is a getter that reads both sides when it is read. A spr
 - `style` accepts a string or an object on either side. Each is normalized to one object with kebab-case keys, so camelCase and kebab-case spellings are one property, then shallow-merged with target values winning. Solid sets style keys with `style.setProperty`, which ignores camelCase names, so the result always uses kebab-case.
 - Handler keys are `on` followed by a capital letter (`onClick`, `onValueChange`). A handler may be a function, a `[handler, data]` pair (called as `handler(data, event)`), or a listener object; each side is reduced to one function, then they run target first, then source. An identical function on both sides runs once. A Solid handler array is a bound pair, never a list of handlers.
 - Function-valued props that are not handler keys are ordinary props.
-- `ref`: both sides' refs are called with the element, target first, through one composed function. A ref may be a function or, on Solid 2, a nested array of functions (directive factories included).
+- `ref`: both sides' refs are called with the element, target first, through one composed function. A ref may be a function or, on Solid 2, a nested array of functions (directive factories included). Each distinct ref is called once, however often it appears: the same ref on both sides, repeated in a ref array, or reached again through a ref composed earlier. When only one distinct ref remains, it is passed through as is.
 
 ### Event policies
 
@@ -73,12 +74,12 @@ Composition happens in the props, so the server renders the composed class, styl
 | Mechanism                                                              | Props, not elements: the target must spread the composed props. There is no `Slot` component.            |
 | Component targets                                                      | Supported when the component spreads its props onto its root element.                                    |
 | Child validation                                                       | The consumer's: it renders exactly one target.                                                           |
-| Key set                                                                | Fixed when `composeProps` is called; values stay reactive.                                               |
+| Key set                                                                | Live: keys either side gains or loses later appear or disappear.                                         |
 | Inline `composeProps` in a spread                                      | Re-evaluated on every spread run; compose once and spread the result.                                    |
 | `stopImmediatePropagation` in a target handler                         | Does not stop the source handler (one composed function), as in the React adapter.                       |
 | Class output                                                           | One string, source tokens first, whatever forms the two sides use.                                       |
 | Ref objects and `null` refs                                            | Not applicable: Solid refs are functions, called once per element and never with `null`.                 |
-| The same ref on both sides                                             | Called once per side.                                                                                    |
+| The same ref on both sides                                             | Called once (R-08).                                                                                      |
 | Development build                                                      | Solid 2's development build re-binds non-delegated spread handlers on every spread run, composed or not. |
 | Solid 1.9: lowercase `on…`, `classList`, `on:`/`attr:`/`prop:`/`bool:` | Merged as ordinary props: the target's value wins.                                                       |
 

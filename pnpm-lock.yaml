@@ -497,6 +497,9 @@ importers:
       '@universal-slots/core':
         specifier: workspace:*
         version: link:../../lib/core
+      remeda:
+        specifier: 'catalog:'
+        version: 2.59.0
     devDependencies:
       '@solidjs/vite-plugin':
         specifier: 3.0.1
@@ -553,6 +556,9 @@ importers:
       '@universal-slots/core':
         specifier: workspace:*
         version: link:../../lib/core
+      remeda:
+        specifier: 'catalog:'
+        version: 2.59.0
     devDependencies:
       '@sveltejs/vite-plugin-svelte':
         specifier: 7.3.3

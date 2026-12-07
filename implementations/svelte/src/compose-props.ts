@@ -1,5 +1,6 @@
 import { pickCompositionPolicies } from "@universal-slots/adapter-utils";
 import { mergeCompositionProps } from "@universal-slots/core";
+import { mapKeys } from "remeda";
 
 import type { CompositionProps } from "@universal-slots/core";
 
@@ -89,11 +90,7 @@ function parseStyle(text: string): Record<string, string> {
 function normalizeStyle(value: unknown): Record<string, unknown> | undefined {
   if (typeof value === "string") return parseStyle(value);
   if (value !== null && typeof value === "object" && !Array.isArray(value)) {
-    const style: Record<string, unknown> = {};
-    for (const [key, entry] of Object.entries(value)) {
-      style[hyphenate(key)] = entry;
-    }
-    return style;
+    return mapKeys(value, hyphenate);
   }
   return undefined;
 }
