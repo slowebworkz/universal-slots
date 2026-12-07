@@ -19,6 +19,20 @@ are added when a version is prepared; do not publish a version with only an
 
 ### Fixed
 
+- `universal-slots/solid`: `composeProps` calls each distinct ref once. The
+  same ref on both sides, repeated in a Solid 2 ref array, or reached again
+  through a ref composed earlier used to run once for each time it appeared.
+  When only one distinct ref remains, it is passed through as is.
+- `universal-slots/solid`: `composeProps` sees keys added or removed after it
+  is called. The result is now a read-only proxy that reads both sides on
+  every access, as Solid's `mergeProps` does, so a key that a props proxy
+  gains later (for example through a conditional spread) reaches the element.
+  On Solid 1.9, `mergeProps` and `splitProps` also read the result's keys
+  live.
+- `universal-slots/solid` and `universal-slots/svelte`: a `style` object with
+  an own `__proto__` key keeps it as an ordinary key instead of changing the
+  merged object's prototype.
+
 ### Security
 
 ## [0.4.0] - 2026-12-06

@@ -25,7 +25,8 @@
   },
   "dependencies": {
     "@universal-slots/adapter-utils": "workspace:*",
-    "@universal-slots/core": "workspace:*"
+    "@universal-slots/core": "workspace:*",
+    "remeda": "catalog:"
   },
   "exports": {
     ".": {

@@ -1,5 +1,15 @@
 import { pickCompositionPolicies } from "@universal-slots/adapter-utils";
 import { mergeCompositionProps } from "@universal-slots/core";
+import {
+  isArray,
+  isFunction,
+  isNullish,
+  isNumber,
+  isObjectType,
+  isString,
+  mapKeys,
+  unique,
+} from "remeda";
 
 import type {
   CompositionProps,
@@ -8,7 +18,35 @@ import type {
 
 import type { SolidCompositionOptions, SolidProps } from "./types.js";
 
-type Handler = (...args: never[]) => unknown;
+/**
+ * A callable whose signature is unknown: a handler or ref received from user
+ * code. `any` parameters accept every function; `unknown[]` would reject
+ * those with narrower parameters.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyFunction = (...args: any[]) => unknown;
+
+type Handler = AnyFunction;
+
+/** Solid's bound handler form: called as `handler(data, event)`. */
+type SolidHandlerPair = readonly [handler: AnyFunction, data: unknown];
+
+function isSolidHandlerPair(value: unknown): value is SolidHandlerPair {
+  return isArray(value) && isFunction(value[0]);
+}
+
+function isEventListenerObject(value: unknown): value is EventListenerObject {
+  return (
+    isObjectType(value) &&
+    "handleEvent" in value &&
+    isFunction(value.handleEvent)
+  );
+}
+
+/** Whether `value` can key a WeakMap: an object or a function. */
+function isWeakKey(value: unknown): value is object {
+  return isObjectType(value) || isFunction(value);
+}
 
 /**
  * Whether Solid treats `key` as an event handler: `on` followed by a capital
@@ -25,7 +63,12 @@ export function isSolidHandlerKey(key: string): boolean {
 
 const pairCache = new WeakMap<object, WeakMap<object, unknown>>();
 
-function memoPair<T>(first: object, second: object, make: () => T): T {
+/**
+ * `make()`, cached by the pair `(first, second)`. A key that cannot be weakly
+ * held is not cached: the value is built on every call.
+ */
+function memoPair<T>(first: unknown, second: unknown, make: () => T): T {
+  if (!isWeakKey(first) || !isWeakKey(second)) return make();
   let inner = pairCache.get(first);
   if (!inner) pairCache.set(first, (inner = new WeakMap()));
   if (!inner.has(second)) inner.set(second, make());
@@ -41,30 +84,22 @@ const boundCache = new WeakMap<Handler, Map<unknown, Handler>>();
  * the array.
  */
 function toHandler(value: unknown): Handler | undefined {
-  if (typeof value === "function") return value as Handler;
-  if (Array.isArray(value) && typeof value[0] === "function") {
-    const [handler, data] = value as [
-      (data: unknown, event: Event) => unknown,
-      unknown,
-    ];
+  if (isFunction(value)) return value;
+  if (isSolidHandlerPair(value)) {
+    const [handler, data] = value;
     let byData = boundCache.get(handler);
     if (!byData) boundCache.set(handler, (byData = new Map()));
     let bound = byData.get(data);
     if (!bound) {
-      bound = ((event: Event) => handler(data, event)) as Handler;
+      bound = (event: Event) => handler(data, event);
       byData.set(data, bound);
     }
     return bound;
   }
-  if (
-    value !== null &&
-    typeof value === "object" &&
-    typeof (value as EventListenerObject).handleEvent === "function"
-  ) {
-    const listener = value as EventListenerObject;
-    return memoPair(listener, toHandler, () => (event: Event) => {
-      listener.handleEvent(event);
-    }) as Handler;
+  if (isEventListenerObject(value)) {
+    return memoPair(value, toHandler, () => (event: Event) => {
+      value.handleEvent(event);
+    });
   }
   return undefined;
 }
@@ -76,15 +111,15 @@ function toHandler(value: unknown): Handler | undefined {
  * `tokens`, in order. A later toggle for the same name wins, as in Solid.
  */
 function collectClass(value: unknown, tokens: Map<string, boolean>): void {
-  if (Array.isArray(value)) {
+  if (isArray(value)) {
     for (const entry of value) collectClass(entry, tokens);
-  } else if (value !== null && typeof value === "object") {
+  } else if (isObjectType(value)) {
     for (const [names, on] of Object.entries(value)) {
       for (const name of names.trim().split(/\s+/)) {
         if (name) tokens.set(name, Boolean(on));
       }
     }
-  } else if (typeof value === "string" || typeof value === "number") {
+  } else if (isString(value) || isNumber(value)) {
     for (const name of String(value).trim().split(/\s+/)) {
       if (name) tokens.set(name, true);
     }
@@ -143,13 +178,9 @@ function parseStyle(text: string): Record<string, string> {
 
 /** One object with kebab-case keys: Solid sets style keys with `setProperty`. */
 function normalizeStyle(value: unknown): Record<string, unknown> | undefined {
-  if (typeof value === "string") return parseStyle(value);
-  if (value !== null && typeof value === "object" && !Array.isArray(value)) {
-    const style: Record<string, unknown> = {};
-    for (const [key, entry] of Object.entries(value)) {
-      style[hyphenate(key)] = entry;
-    }
-    return style;
+  if (isString(value)) return parseStyle(value);
+  if (isObjectType(value) && !isArray(value)) {
+    return mapKeys(value, hyphenate);
   }
   return undefined;
 }
@@ -168,36 +199,51 @@ export function mergeSolidStyle(source: unknown, target: unknown): unknown {
 
 // --- Refs ---------------------------------------------------------------------
 
-/** Calls a ref: a function, or (Solid 2) a nested array of them. */
-function callRef(ref: unknown, element: unknown): void {
-  if (Array.isArray(ref)) {
-    for (const entry of ref) callRef(entry, element);
-  } else if (typeof ref === "function") {
-    (ref as (element: unknown) => void)(element);
+/**
+ * Maps each merged ref to the original refs it calls, so a later merge that
+ * receives it can flatten it and call each original ref once.
+ */
+const mergedRefs = new WeakMap<AnyFunction, readonly AnyFunction[]>();
+
+/**
+ * Collects the functions a ref calls, in order: a function, (Solid 2) a
+ * nested array of them, or a ref merged earlier, expanded to its originals.
+ */
+function collectRefs(ref: unknown, refs: AnyFunction[]): void {
+  if (isArray(ref)) {
+    for (const entry of ref) collectRefs(entry, refs);
+  } else if (isFunction(ref)) {
+    refs.push(...(mergedRefs.get(ref) ?? [ref]));
   }
 }
 
 /**
- * Keeps both refs, target first, as one function. Solid 2 also accepts a ref
- * array, but a Solid 1.9 spread calls a ref only when it is a function.
+ * Keeps both refs, target first, as one function that calls each distinct
+ * ref once: the same ref on both sides, or reached again through a nested
+ * array or an earlier merge, runs once. Solid 2 also accepts a ref array, but
+ * a Solid 1.9 spread calls a ref only when it is a function.
  */
 function mergeRefs(source: unknown, target: unknown): unknown {
-  if (source == null) return target;
-  if (target == null) return source;
-  return memoPair(
-    target as object,
-    source as object,
-    () => (element: unknown) => {
-      callRef(target, element);
-      callRef(source, element);
-    },
-  );
+  if (isNullish(source) || source === target) return target;
+  if (isNullish(target)) return source;
+  return memoPair(target, source, () => {
+    const collected: AnyFunction[] = [];
+    collectRefs(target, collected);
+    collectRefs(source, collected);
+    const refs = unique(collected);
+    if (refs.length === 1) return refs[0];
+    const merged = (element: unknown): void => {
+      for (const ref of refs) ref(element);
+    };
+    mergedRefs.set(merged, refs);
+    return merged;
+  });
 }
 
 // --- Composition --------------------------------------------------------------
 
 function pick(props: SolidProps, key: string): CompositionProps {
-  return key in props ? { [key]: props[key] } : {};
+  return hasOwnKey(props, key) ? { [key]: props[key] } : {};
 }
 
 function composeKey(
@@ -232,7 +278,7 @@ function composeKey(
       }
       return byPolicy.get(policyKey);
     }
-    if (key in target) return targetHandler ?? target[key];
+    if (hasOwnKey(target, key)) return targetHandler ?? target[key];
     return sourceHandler ?? source[key];
   }
 
@@ -253,10 +299,11 @@ function composeKey(
  * concatenated source-first, styles merged with target values winning,
  * handlers run target first, and both refs are called, target first.
  *
- * Every key is a getter that reads both sides when it is read, so the result
- * stays reactive key by key. The set of keys is read once, when this is
- * called. Compose once in a component body and spread the result: a call
- * written inside the spread is re-evaluated whenever the spread re-runs.
+ * The result is a read-only proxy that reads both sides on every access, as
+ * Solid's own `mergeProps` does: a key's value stays reactive, and a key
+ * either side gains or loses later appears or disappears. Compose once in a
+ * component body and spread the result: a call written inside the spread is
+ * re-evaluated whenever the spread re-runs.
  */
 export function composeProps(
   source: SolidProps,
@@ -272,19 +319,61 @@ export function composeProps(
   };
   const policyKey = policies.mergeEvent ?? policies.eventPolicy ?? "chain";
 
-  const keys = new Set<string>();
-  for (const props of [source, target]) {
-    for (const key of Reflect.ownKeys(props)) {
-      if (typeof key === "string") keys.add(key);
-    }
-  }
-  const composed: SolidProps = {};
-  for (const key of keys) {
-    Object.defineProperty(composed, key, {
-      enumerable: true,
-      configurable: true,
-      get: () => composeKey(source, target, key, mergeOptions, policyKey),
-    });
-  }
-  return composed;
+  const has = (key: string) => hasOwnKey(source, key) || hasOwnKey(target, key);
+
+  return new Proxy<SolidProps>(
+    {},
+    {
+      get(_, key, receiver) {
+        if (!isString(key)) {
+          return isSolidProxyMarker(key) ? receiver : undefined;
+        }
+        if (!has(key)) return undefined;
+        return composeKey(source, target, key, mergeOptions, policyKey);
+      },
+      has(_, key) {
+        if (!isString(key)) return isSolidProxyMarker(key);
+        return has(key);
+      },
+      ownKeys() {
+        const keys = new Set<string>();
+        for (const props of [source, target]) {
+          for (const key of Reflect.ownKeys(props)) {
+            if (isString(key)) keys.add(key);
+          }
+        }
+        return [...keys];
+      },
+      getOwnPropertyDescriptor(_, key) {
+        if (!isString(key) || !has(key)) return undefined;
+        return {
+          enumerable: true,
+          configurable: true,
+          get: () => composeKey(source, target, key, mergeOptions, policyKey),
+        };
+      },
+      set: () => false,
+      defineProperty: () => false,
+      deleteProperty: () => false,
+    },
+  );
+}
+
+/**
+ * Whether `props` has `key` as its own key. Both checks are needed: `in` also
+ * finds inherited keys such as `toString`, and a Solid 1.9 props proxy
+ * describes every key as its own, so only its `in` is accurate.
+ */
+function hasOwnKey(props: SolidProps, key: string): boolean {
+  return key in props && Object.hasOwn(props, key);
+}
+
+/**
+ * Whether `key` is Solid 1.9's `$PROXY` symbol. Its `mergeProps` and
+ * `splitProps` read a source's keys live only when `$PROXY in source`;
+ * otherwise they read the keys once. The symbol is module-private, and this
+ * adapter imports nothing from Solid, so it is matched by its description.
+ */
+function isSolidProxyMarker(key: symbol): boolean {
+  return key.description === "solid-proxy";
 }

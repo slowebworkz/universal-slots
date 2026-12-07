@@ -3,7 +3,7 @@
  * only 1.9 has, which the adapter declares as ordinary props.
  */
 import { composeProps } from "@universal-slots/solid";
-import { createSignal, untrack } from "solid-js";
+import { createSignal, mergeProps, splitProps, untrack } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
 
 import { mount, only } from "./fixture.js";
@@ -112,6 +112,47 @@ describe("Solid 1.9: shared behavior", () => {
     );
     expect(el.tagName).toBe("BUTTON");
     expect(order).toEqual(["target", "source"]);
+  });
+
+  it("R-08 calls the same ref on both sides once", () => {
+    const shared = vi.fn();
+    const el = button({ ref: shared }, { ref: shared });
+    // The ref is passed through as is, and 1.9's spread calls a ref with a
+    // second, undefined argument.
+    expect(shared).toHaveBeenCalledOnce();
+    expect(shared.mock.calls[0]?.[0]).toBe(el);
+  });
+
+  it("adds an attribute when a props proxy gains a key, beside another attribute", () => {
+    const [on, setOn] = createSignal(false);
+    const render = vi.fn();
+    const slot = mergeProps(() => (on() ? { lang: "en" } : {}));
+    const el = only(
+      mount(() => (
+        <AsChild slot={slot}>
+          {(props) => {
+            render();
+            const composed = composeProps(props, {});
+            // Compiles to mergeProps(composed, …), which reads keys live only
+            // for a source it recognizes as a props proxy.
+            return <a {...composed} dir="rtl" />;
+          }}
+        </AsChild>
+      )),
+    );
+    expect(el.hasAttribute("lang")).toBe(false);
+    setOn(true);
+    expect(el.getAttribute("lang")).toBe("en");
+    expect(el.getAttribute("dir")).toBe("rtl");
+    expect(render).toHaveBeenCalledOnce();
+  });
+
+  it("splitProps sees a key the source gains later", () => {
+    const [on, setOn] = createSignal(false);
+    const slot = mergeProps(() => (on() ? { lang: "en" } : {}));
+    const [, rest] = splitProps(composeProps(slot, { dir: "rtl" }), ["dir"]);
+    setOn(true);
+    expect(rest["lang"]).toBe("en");
   });
 
   it("platform: a 1.9 spread calls a ref only when it is a function", () => {
