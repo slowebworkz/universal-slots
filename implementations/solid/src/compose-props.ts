@@ -12,21 +12,12 @@ import {
 } from "remeda";
 
 import type {
+  AnyFunction,
   CompositionProps,
   MergeCompositionPropsOptions,
 } from "@universal-slots/core";
 
 import type { SolidCompositionOptions, SolidProps } from "./types.js";
-
-/**
- * A callable whose signature is unknown: a handler or ref received from user
- * code. `any` parameters accept every function; `unknown[]` would reject
- * those with narrower parameters.
- */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyFunction = (...args: any[]) => unknown;
-
-type Handler = AnyFunction;
 
 /** Solid's bound handler form: called as `handler(data, event)`. */
 type SolidHandlerPair = readonly [handler: AnyFunction, data: unknown];
@@ -75,7 +66,7 @@ function memoPair<T>(first: unknown, second: unknown, make: () => T): T {
   return inner.get(second) as T;
 }
 
-const boundCache = new WeakMap<Handler, Map<unknown, Handler>>();
+const boundCache = new WeakMap<AnyFunction, Map<unknown, AnyFunction>>();
 
 /**
  * One function for any Solid handler value: a function, a `[handler, data]`
@@ -83,7 +74,7 @@ const boundCache = new WeakMap<Handler, Map<unknown, Handler>>();
  * are rebuilt on every render, so they are cached by handler and data, not by
  * the array.
  */
-function toHandler(value: unknown): Handler | undefined {
+function toHandler(value: unknown): AnyFunction | undefined {
   if (isFunction(value)) return value;
   if (isSolidHandlerPair(value)) {
     const [handler, data] = value;

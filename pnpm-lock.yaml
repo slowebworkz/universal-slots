@@ -612,6 +612,9 @@ importers:
       '@universal-slots/core':
         specifier: workspace:*
         version: link:../../lib/core
+      remeda:
+        specifier: 'catalog:'
+        version: 2.59.0
     devDependencies:
       vue:
         specifier: 'catalog:'

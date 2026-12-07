@@ -6,9 +6,11 @@ export {
 } from "./composition/merge-props.js";
 
 export type {
+  AnyFunction,
   CompositionProps,
   EventCompositionPolicy,
   EventHandlerClassifier,
+  EventHandlerValue,
   MergeCompositionPropsOptions,
   MergeEventPolicy,
   MergeValuePolicy,

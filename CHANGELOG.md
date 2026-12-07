@@ -11,7 +11,16 @@ are added when a version is prepared; do not publish a version with only an
 
 ### Added
 
+- `universal-slots/core` exports `AnyFunction`, a function type that any
+  function is assignable to and that can be called with any arguments, and
+  `EventHandlerValue`, the handler type a `mergeEvent` policy receives.
+
 ### Changed
+
+- `MergeEventPolicy`'s handler parameters are now typed `AnyFunction`, so a
+  custom `mergeEvent` policy can call the handlers it receives without a
+  cast. They were typed `(...args: never[]) => unknown`, which could not be
+  called. Policies written with the old annotation still compile.
 
 ### Deprecated
 

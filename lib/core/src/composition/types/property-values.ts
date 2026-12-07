@@ -1,5 +1,7 @@
 import type { IsOptionalKeyOf, Simplify } from "type-fest";
 
+import type { AnyFunction } from "../merge-props.js";
+
 import type {
   ClassKey,
   OptionalResultKeys,
@@ -8,15 +10,12 @@ import type {
   StyleKey,
 } from "./property-keys.js";
 
-/** Any callable value, regardless of parameters or return type. */
-type FunctionValue = (...args: never[]) => unknown;
-
 /**
  * Preserve both callable contracts when the adapter classifies a key as an
  * event.
  */
-export type MergeEventValue<Source, Target> = Source extends FunctionValue
-  ? Target extends FunctionValue
+export type MergeEventValue<Source, Target> = Source extends AnyFunction
+  ? Target extends AnyFunction
     ? Source & Target
     : Target
   : Target;
@@ -88,7 +87,7 @@ type MergeOrdinaryObject<
 >;
 
 /** Object kinds that cannot be shallow-merged key by key. */
-type UnmergeableObject = readonly unknown[] | FunctionValue;
+type UnmergeableObject = readonly unknown[] | AnyFunction;
 
 /**
  * Shallow-merge two style values already validated by
